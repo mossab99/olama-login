@@ -1,0 +1,61 @@
+name: Deploy Olama Login Plugin to Contabo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: olama-login-contabo
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: olama-login
+          path: bundle
+      - name: Upload verified plugin and install via SSH
+        shell: bash
+        env:
+          HOST: ${{ secrets.SERVER_IP }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_USER: ${{ vars.SSH_USER || 'root' }}
+          BASE: ${{ vars.WP_PLUGINS_DIR }}
+          OWNER: ${{ vars.WP_FILE_OWNER || 'www-data:www-data' }}
+        run: |
+          set -euo pipefail
+          : "${HOST:?Set SERVER_IP}" "${SSH_KEY:?Set SSH_PRIVATE_KEY}" "${HOST_KEYS:?Set SSH_KNOWN_HOSTS}" "${BASE:?Set WP_PLUGINS_DIR}"
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$BASE" =~ ^/[a-zA-Z0-9_./-]+/wp-content/plugins$ ]]
+          [[ "$OWNER" =~ ^[a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+$ ]]
+          (cd bundle && sha256sum -c olama-login.zip.sha256)
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -f "$keys/key" "$keys/known_hosts"; rmdir "$keys"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$keys/key"
+          printf '%s\n' "$HOST_KEYS" > "$keys/known_hosts"
+          unset SSH_KEY HOST_KEYS
+          opts=(-i "$keys/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$keys/known_hosts" -o ConnectTimeout=15)
+          remote="$SSH_USER@$HOST"
+          job="olama-login-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${opts[@]}" "$remote" "umask 077 && mkdir -p .olama-releases && mkdir .olama-releases/$job"
+          scp "${opts[@]}" bundle/olama-login.zip{,.sha256} "$remote:.olama-releases/$job/"
+          ssh "${opts[@]}" "$remote" "bash -s -- $BASE $OWNER $job" < .github/scripts/deploy.sh
