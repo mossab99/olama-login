@@ -428,8 +428,13 @@ final class Access
                 $allowed = $allowed || $matches;
             }
         }
+        if (!$preferred) {
+            foreach (config('destinations') as $role=>$path) {
+                if (in_array($role,$u->roles,true) && self::safe($path)) { $preferred=$path; break; }
+            }
+        }
         // Some login forms pass the site root as a default redirect.
-        if (!$reserved && in_array($requested, ['/', home_url(), home_url('/')], true) && ($academy = Academy::login($u))) {
+        if (!$reserved && in_array($requested, ['/', home_url(), home_url('/')], true) && ($preferred || ($academy = Academy::login($u)))) {
             $requested = '';
         }
         if ($requested && (!$reserved || $allowed)) {

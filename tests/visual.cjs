@@ -10,6 +10,8 @@ const { chromium } = require('playwright-core'),
       for (const width of [1280, 768, 390, 320]) {
         await p.setViewportSize({ width, height: width === 320 ? 650 : 800 });
         await p.goto(base + '/wp-login.php?ol_lang=' + lang);
+        await p.evaluate(() => document.fonts.ready);
+        await p.waitForTimeout(300); // Let WordPress finish its delayed initial focus.
         await p.screenshot({ path: lang + width + '.png', fullPage: true });
         assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.equal(await p.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');

@@ -26,6 +26,7 @@ const DEFAULTS = [
     'hold_source' => 0,
     'school_ips' => '',
     'policies' => [],
+    'destinations' => [],
     'privileged' => 5,
     'proxy' => '',
     'days' => 7,

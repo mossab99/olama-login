@@ -23,6 +23,10 @@ foreach (['teacher', 'olama_family', 'subscriber'] as $role) {
     $people[] = $u;
 }
 [$teacher, $family, $other] = $people;
+$savedConfig = get_option('ol_login');
+update_option('ol_login',array_replace($savedConfig,['destinations'=>['subscriber'=>'/staff/']]));
+expectAcademy(Access::route(admin_url(), home_url('/'), $other)=== '/staff/', 'role destination');
+update_option('ol_login',$savedConfig);
 $grants = Olama_Users_Roles::grants();
 $grants['teacher'] = array_values(array_diff($grants['teacher'] ?? [], ['olama_hub_access']));
 update_option(Olama_Users_Roles::GRANTS_OPTION, $grants);

@@ -20,6 +20,7 @@ add_action('olama_login_security_event', function ($event) use (&$events) {
     $events[] = $event['event'];
 });
 try {
+    ensureProtection(!Admin::stageAllowed('observe','live') && Admin::stageAllowed('preview','live') && Admin::stageAllowed('live','observe'),'rollout transitions');
     $wpdb->query("DELETE FROM $limits");
     $settings = ['mode'=>'live', 'account'=>3, 'network'=>4, 'distinct'=>4, 'hold_source'=>1,
         'school_ips'=>'192.0.2.41', 'exam'=>1];

@@ -44,13 +44,6 @@ final class Sessions extends \WP_User_Meta_Session_Tokens
 }
 final class Admin
 {
-    const SECTIONS = [
-        'overview' => 'Overview',
-        'experience' => 'Experience',
-        'access' => 'Access & Security',
-        'performance' => 'Performance',
-        'settings' => 'Settings',
-    ];
     const GROUPS = [
         'networks' => ['proxy','school_ips','policies'],
         'academy' => ['mode', 'academy', 'bridge'],
@@ -64,48 +57,16 @@ final class Admin
             'en',
             'call','whatsapp','support_ar',
             'support_en',
-            'routes',
-            'logout',
+
         ],
-        'access' => ['limit', 'hold_minutes', 'account', 'privileged', 'network', 'proxy', 'school_ips', 'distinct', 'hold_source', 'single', 'roles', 'mfa',
-            'private_blog', 'private_feed', 'private_rest_api'],
+        'access' => ['limit','hold_minutes','account','privileged','network','distinct','hold_source','roles','mfa'],
+        'pages' => ['private_blog','private_feed','private_rest_api'],
+        'roles' => ['destinations','single','routes','logout'],
+        'rollout' => ['mode'],
         'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
     ];
     const CHECKS = ['hold_source', 'mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge',
         'private_blog', 'private_feed', 'private_rest_api'];
-    const LABELS = [
-        'academy' => 'Use Teacher and Family academy routes in live mode',
-        'bridge' => 'Protect Members content when Members is inactive (independent of login mode)',
-        'private_blog' => 'Require login across the front end',
-        'private_feed' => 'Disable public feeds',
-        'private_rest_api' => 'Require authentication for the REST API',
-        'logo' => 'Logo attachment ID (0 uses the academy logo)',
-        'color' => 'Button and link color',
-        'art' => 'Show telescope illustration',
-        'lang' => 'Default language',
-        'ar' => 'Arabic welcome',
-        'en' => 'English welcome',
-        'support_ar' => 'Arabic help',
-        'support_en' => 'English help',
-        'routes' => 'Ordered rules, one per line. Use role=/path or cap:capability=/path',
-        'logout' => 'Local logout destination',
-        'limit' => 'Throttle failures',
-        'account' => 'Failures per account and source',
-        'privileged' => 'Sensitive account threshold',
-        'hold_minutes' => 'Hold minutes (0 for fixed window, 5–60 from trigger)',
-        'network' => 'Failures before stricter checks on repeated attempts from the same IP',
-        'school_ips' => 'School public IP addresses (comma separated, exact addresses only)',
-        'distinct' => 'Different failed accounts per IP in five minutes before an alert',
-        'hold_source' => 'Also pause sign-ins from that IP until the window ends (except school IPs)',
-        'proxy' => 'Trusted proxy addresses, comma separated',
-        'single' => 'Single-session roles, comma separated. Paused in exam mode',
-        'roles' => 'Additional roles requiring MFA, comma separated',
-        'mfa' => 'Require Two-Factor for privileged accounts and selected roles',
-        'mode' => 'Migration stage',
-        'days' => 'Retention in days (1–30)',
-        'profile' => 'Measure authentication performance',
-        'exam' => 'Exam mode',
-    ];
     static function guard($write = false)
     {
         if (!current_user_can('manage_options') || ($write && !current_user_can('edit_users'))) {
@@ -119,7 +80,7 @@ final class Admin
             in_array('olama-tools', array_column($menu, 2), true) && current_user_can('olama_access_tools')
                 ? 'olama-tools'
                 : 'options-general.php';
-        add_submenu_page($parent, 'Olama Login', 'Olama Login', 'manage_options', 'olama-login', [
+        add_submenu_page($parent, Console::t('الدخول والوصول','Login & Access'), Console::t('الدخول والوصول','Login & Access'), 'manage_options', 'olama-login', [
             self::class,
             'render',
         ]);
@@ -134,6 +95,18 @@ final class Admin
         $out = array_replace(DEFAULTS, array_intersect_key(get_option('ol_login', []), DEFAULTS));
         foreach ($keys as $k) {
             $v = $input[$k] ?? '';
+            if ($k==='destinations') {
+                if (!is_array($v)) wp_die('Invalid destinations');
+                $out[$k]=[];
+                foreach ($v as $role=>$url) {
+                    if (!is_string($url) || !is_string($role) || sanitize_key($role)!==$role) wp_die('Invalid role');
+                    if ($url==='') continue;
+                    if (!Access::safe($url)) wp_die('Use a local destination');
+                    $out[$k][$role]=$url;
+                }
+                continue;
+            }
+            if ($k==='single' && is_array($v)) $v=implode(',',array_map('sanitize_key',$v));
             if ($k==='policies') {
                 $out[$k] = Networks::clean($v,$out['school_ips']);
                 continue;
@@ -161,6 +134,9 @@ final class Admin
         }
         return $out;
     }
+    static function stageAllowed($from,$to) {
+        return $from!=='observe' || $to!=='live';
+    }
     static function save()
     {
         self::guard(true);
@@ -169,6 +145,7 @@ final class Admin
         if (!isset(self::GROUPS[$section])) {
             wp_die('Invalid section');
         }
+        if (field('complete')!=='1') wp_die('Incomplete form. Reload the page and try again.');
         $raw = field('configuration');
         if ($section === 'academy' && (field('accept') !== '1' || $raw)) {
             wp_die('Invalid academy login request.');
@@ -178,7 +155,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['call','whatsapp','policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['destinations','call','whatsapp','policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }
@@ -186,6 +163,7 @@ final class Admin
             wp_die('Invalid configuration');
         }
         $out = self::clean($input, $raw ? array_keys(DEFAULTS) : self::GROUPS[$section]);
+        if (!self::stageAllowed(config('mode'),$out['mode'])) wp_die('Preview the sign-in page before going live.');
         if ($out['policies']) {
             Networks::clean($out['policies'],$out['school_ips']);
             if ($out['policies'] !== config('policies') && !field('confirm_network')) wp_die('Confirm the network changes first.');
@@ -227,7 +205,7 @@ final class Admin
             } while ($page++ * 100 < $q->get_total());
         }
         $policy_changed = config('mfa') !== $out['mfa'] || config('roles') !== $out['roles'];
-        if (str_contains($out['routes'], '@exam') && in_array($section, ['experience', 'settings'], true)) {
+        if (str_contains($out['routes'], '@exam') && in_array($section, ['roles', 'settings'], true)) {
             $exam_url = function_exists('olama_exam_get_shortcode_page_url')
                 ? olama_exam_get_shortcode_page_url()
                 : '';
@@ -242,7 +220,7 @@ final class Admin
         }
         Telemetry::security('configuration');
         $target = wp_get_referer() ?: admin_url('admin.php?page=olama-login');
-        wp_safe_redirect(add_query_arg(['saved' => '1', 'section' => $section === 'academy' ? 'overview' : $section], $target));
+        wp_safe_redirect(add_query_arg(['saved' => '1', 'section' => in_array($section,['academy','rollout'],true) ? 'overview' : $section], $target));
         exit();
     }
     static function revoke()
@@ -253,7 +231,15 @@ final class Admin
         if (!field('confirm') || !current_user_can('edit_user', $id)) {
             wp_die('Forbidden');
         }
-        if (field('handle') === 'others' && $id === get_current_user_id()) {
+        if (field('handle')==='release') {
+            Access::release($id);
+            Telemetry::security('hold_released',$id);
+            wp_safe_redirect(wp_get_referer() ?: admin_url());
+            exit;
+        }
+        if (field('handle')==='all') {
+            \WP_Session_Tokens::get_instance($id)->destroy_all();
+        } elseif (field('handle') === 'others' && $id === get_current_user_id()) {
             wp_destroy_other_sessions();
         } elseif (!Sessions::revoke($id, field('handle'))) {
             wp_die('Session unavailable');
@@ -279,58 +265,6 @@ final class Admin
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE,
         );
     }
-    static function form($section)
-    {
-        echo '<form method="post" action="' .
-            esc_url(admin_url('admin-post.php')) .
-            '"><input type="hidden" name="action" value="ol_save"><input type="hidden" name="section" value="' .
-            esc_attr($section) .
-            '">';
-        wp_nonce_field('ol_save');
-        foreach (self::GROUPS[$section] as $k) {
-            if ($k === 'private_blog') {
-                echo '<h3>Additional privacy rules</h3><p>Applies while Olama handles content permissions. Existing Members restrictions remain in force. Site-wide restrictions can affect public pages and integrations.</p>';
-            }
-            $v = config($k);
-            if ($k === 'school_ips') {
-                echo '<h3>School network</h3><p>School IPs keep account limits and alerts. Enter the public exit IPs before enabling network holds. Proxy addresses belong in the separate proxy field.</p>';
-            }
-            if ($k === 'single') echo '<h3>Sessions and two-factor authentication</h3>';
-            echo '<label>' . esc_html(self::LABELS[$k]);
-            if (in_array($k, self::CHECKS, true)) {
-                echo '<input name="' .
-                    esc_attr($k) .
-                    '" type="checkbox" value="1" ' .
-                    checked($v, 1, false) .
-                    '>';
-            } elseif ($k === 'mode' || $k === 'lang') {
-                echo '<select name="' . esc_attr($k) . '">';
-                foreach ($k === 'mode' ? ['observe', 'preview', 'live'] : ['ar', 'en'] as $choice) {
-                    echo '<option ' . selected($choice, $v, false) . '>' . esc_html($choice) . '</option>';
-                }
-                echo '</select>';
-            } elseif ($k === 'routes') {
-                echo '<textarea name="routes" rows="5">' . esc_textarea($v) . '</textarea>';
-            } else {
-                echo '<input type="' .
-                    ($k === 'color' ? 'color' : 'text') .
-                    '" name="' .
-                    esc_attr($k) .
-                    '" value="' .
-                    esc_attr($v) .
-                    '">';
-            }
-            echo '</label>';
-        }
-        if ($section === 'settings') {
-            echo '<label>Import full configuration JSON<textarea name="configuration" rows="4"></textarea></label>';
-        }
-        if ($section !== 'experience') {
-            echo '<label>I verified enrollment, a challenge and offline recovery<input type="checkbox" name="confirm" value="1"></label>';
-        }
-        submit_button('Save');
-        echo '</form>';
-    }
     static function sessionForm($id, $handle, $title)
     {
         echo '<form method="post" action="' .
@@ -341,190 +275,21 @@ final class Admin
             esc_attr($handle) .
             '">';
         wp_nonce_field('ol_revoke_' . $id);
-        echo '<label><input type="checkbox" name="confirm" required value="1">Confirm</label> <button class="button">' .
+        echo '<label><input type="checkbox" name="confirm" required value="1">'.esc_html(Console::t('تأكيد','Confirm')).'</label> <button class="button">' .
             esc_html($title) .
             '</button></form>';
     }
-    static function sessions()
-    {
-        global $wpdb;
-        if (!current_user_can('list_users')) {
-            return;
-        }
-        echo '<h2>Privileged and selected accounts</h2>';
-        $page = max(1, absint(field('users_page', $_GET)));
-        [$users, $total] = Reports::users($page);
-        foreach ($users as $u) {
-            echo '<details><summary>' .
-                esc_html($u->user_login . ' · ' . (Access::enrolled($u) ? 'Enrolled' : 'No verified MFA')) .
-                '</summary>';
-            foreach (['success', 'failure'] as $kind) {
-                $last = $wpdb->get_var(
-                    $wpdb->prepare(
-                        'SELECT stamp FROM ' .
-                            table() .
-                            ' WHERE uid=%d AND kind=%s ORDER BY stamp DESC LIMIT 1',
-                        $u->ID,
-                        $kind,
-                    ),
-                );
-                echo '<p>' .
-                    esc_html('Last ' . $kind . ' · ' . ($last ? wp_date('Y-m-d H:i', $last) : 'Unknown')) .
-                    '</p>';
-            }
-            foreach (Sessions::items($u->ID) as $h => $s) {
-                echo '<p>' .
-                    esc_html(
-                        implode(' · ', [
-                            $s['method'],
-                            $s['device'],
-                            $s['network'],
-                            wp_date('Y-m-d H:i', $s['created']),
-                            wp_date('Y-m-d H:i', $s['expires']),
-                        ]),
-                    ) .
-                    '</p>';
-                self::sessionForm($u->ID, $h, 'Revoke session');
-            }
-            if ($u->ID === get_current_user_id()) {
-                self::sessionForm($u->ID, 'others', 'Revoke all other sessions');
-            }
-            echo '</details>';
-        }
-        if ($page > 1) {
-            echo '<a href="' . esc_url(add_query_arg('users_page', $page - 1)) . '">Previous page</a> ';
-        }
-        if ($page * 100 < $total) {
-            echo '<a href="' . esc_url(add_query_arg('users_page', $page + 1)) . '">Next 100 users</a>';
-        }
-    }
-    static function block($name, $value)
-    {
-        echo '<h3>' . esc_html(ucfirst(str_replace('_', ' ', $name))) . '</h3>';
-        if (!$value) {
-            echo '<p>No observations</p>';
-            return;
-        }
-        $matrix = is_array(reset($value));
-        $headers = $matrix ? array_keys(reset($value)) : ['Value'];
-        echo '<div style="overflow:auto"><table class="widefat striped"><thead><tr><th>Metric</th>';
-        foreach ($headers as $title) {
-            echo '<th>' . esc_html(ucfirst($title)) . '</th>';
-        }
-        echo '</tr></thead><tbody>';
-        foreach ($value as $key => $row) {
-            echo '<tr><th scope="row">' . esc_html(ucfirst(str_replace('_', ' ', $key))) . '</th>';
-            foreach ($matrix ? $row : [$row] as $cell) {
-                echo '<td>' .
-                    esc_html(is_bool($cell) ? ($cell ? 'Yes' : 'No') : $cell ?? 'Unknown') .
-                    '</td>';
-            }
-            echo '</tr>';
-        }
-        echo '</tbody></table></div>';
-    }
-    static function render()
-    {
-        self::guard();
-        $s = field('section', $_GET);
-        if (!isset(self::SECTIONS[$s])) {
-            $s = 'overview';
-        }
-        $r = Reports::build(false, $s === 'overview');
-        echo '<div class="wrap ol-admin"><h1>Olama Login · ' . esc_html(config('mode')) . '</h1><nav>';
-        foreach (self::SECTIONS as $k => $label) {
-            echo '<a class="' .
-                ($s === $k ? 'selected' : '') .
-                '" href="' .
-                esc_url(add_query_arg('section', $k, menu_page_url('olama-login', false))) .
-                '">' .
-                esc_html($label) .
-                '</a>';
-        }
-        echo '</nav><section><h2>' . esc_html(self::SECTIONS[$s]) . '</h2>';
-        if (isset($_GET['saved'])) {
-            echo '<p role="status">Settings saved.</p>';
-        }
-        if ($s === 'overview') {
-            Academy::panel();
-            echo '<p>Last 24 hours · newest 1,000 observations · ' .
-                esc_html($r['coverage']['last'] ? wp_date('Y-m-d H:i', $r['coverage']['last']) : 'No data') .
-                '</p><div class="ol-grid">';
-            foreach (
-                $r['health'] + [
-                    'mean_ms' => $r['duration_ms']['mean'],
-                    'p95_ms' => $r['duration_ms']['p95'],
-                    'MFA_enrolled' => $r['mfa']['enrolled'] . ' / ' . $r['mfa']['protected_candidates'],
-                ]
-                as $k => $v
-            ) {
-                echo '<article>' .
-                    esc_html(ucfirst(str_replace('_', ' ', $k))) .
-                    '<strong>' .
-                    esc_html($v ?? 'Unknown') .
-                    '</strong></article>';
-            }
-            echo '</div><h3>Next steps</h3>';
-            foreach ($r['recommendations'] as $warning) {
-                echo '<p>' . esc_html($warning) . '</p>';
-            }
-            self::block('Security events', $r['security']);
-            self::block('Failed attempts', $r['failures']);
-        }
-        if ($s === 'experience') {
-            echo '<p>Preview is available in preview and live mode. The shortcode opens the native sign-in flow.</p>';
-            echo '<p>Use @exam as a role destination during exam mode. Saving resolves the published Exam Engine page. Explicit local links have priority.</p>';
-            if (config('mode') !== 'observe' && !(defined('OLAMA_LOGIN_NATIVE') && OLAMA_LOGIN_NATIVE)) {
-                echo '<a href="' .
-                    esc_url(admin_url('admin-post.php?action=ol_preview')) .
-                    '">Preview design</a>';
-            }
-        }
-        if ($s === 'access') {
-            Membership::panel();
-            echo '<p>' .
-                (Access::provider() ? 'Two-Factor detected' : 'Two-Factor unavailable') .
-                ' · Enroll in your WordPress profile and store recovery codes offline. Temporary expiry is managed in Olama Users.</p>';
-            self::block('Recent security events', $r['security']);
-            self::sessions();
-        }
-        if ($s === 'performance') {
-            foreach (
-                [
-                    'coverage',
-                    'duration_ms',
-                    'exam_ms',
-                    'hourly_ms',
-                    'stages_ms',
-                    'resources',
-                    'counts',
-                    'redirects',
-                ]
-                as $key
-            ) {
-                self::block($key, $r[$key]);
-            };
-        }
-        if ($s === 'settings') {
-            self::block('Integrations', $r['integrations']);
-            echo '<form method="get" action="' .
-                esc_url(admin_url('admin-post.php')) .
-                '"><input type="hidden" name="action" value="ol_export">';
-            wp_nonce_field('ol_export');
-            echo '<select name="type"><option>redacted</option><option>investigation</option><option>configuration</option></select> <select name="period"><option>1h</option><option selected>24h</option><option>7d</option><option>30d</option><option>custom</option></select><input type="date" name="from"><input type="date" name="to"><label>Event page<input type="number" name="batch" min="1" value="1"></label><label>User page<input type="number" name="users_page" min="1" value="1"></label><button class="button">Download JSON</button></form>';
-        }
-        if (isset(self::GROUPS[$s]) && current_user_can('edit_users')) {
-            self::form($s);
-        }
-        echo '</section></div>';
-    }
+    static function render() { Console::render(); }
 }
+require_once __DIR__.'/Console.php';
 add_action('admin_menu', [Admin::class, 'menu'], 999);
 add_action('admin_post_ol_save', [Admin::class, 'save']);
 add_action('admin_post_ol_export', [Admin::class, 'download']);
 add_action('admin_post_ol_revoke', [Admin::class, 'revoke']);
 add_action('admin_enqueue_scripts', function () {
     if (field('page', $_GET) === 'olama-login') {
+        if (field('section',$_GET)==='experience') wp_enqueue_media();
+        wp_enqueue_script('ol-console',plugins_url('assets/admin.js',FILE),[],VERSION,true);
         wp_enqueue_style('ol-admin', plugins_url('assets/admin.css', FILE), [], VERSION);
     }
 });

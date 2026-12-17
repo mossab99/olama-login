@@ -53,7 +53,7 @@ echo json_encode([$p,$codes[0]]);`;
           '.php?page=olama-login&section=' +
           section,
       );
-      await p.waitForSelector('.ol-admin section');
+      await p.waitForSelector('.ola main');
       if (section === 'settings') {
         const forbidden = await p.request.post(base + '/wp-admin/admin-post.php', {
           form: { action: 'ol_save', section: 'settings', mode: 'observe' },
