@@ -223,6 +223,9 @@ final class Reports
             'mfa' => $coverage,
             'redirects' => $redirect,
             'integrations' => [
+                'academy_routes' => live() && (bool) config('academy'),
+                'members_active' => function_exists('members_plugin'),
+                'olama_content_permissions' => config('bridge') && !function_exists('members_plugin'),
                 'users' => function_exists('olama_users_get_identity'),
                 'candidate' => method_exists('Olama_Users_Plugin', 'family_candidate'),
                 'provider' => Access::provider(),

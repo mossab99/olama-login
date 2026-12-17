@@ -66,13 +66,18 @@ final class Admin
             'routes',
             'logout',
         ],
-        'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'single', 'roles', 'mfa'],
+        'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'single', 'roles', 'mfa',
+            'private_blog', 'private_feed', 'private_rest_api'],
         'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
     ];
-    const CHECKS = ['mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge'];
+    const CHECKS = ['mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge',
+        'private_blog', 'private_feed', 'private_rest_api'];
     const LABELS = [
         'academy' => 'Use Teacher and Family academy routes in live mode',
         'bridge' => 'Protect Members content when Members is inactive (independent of login mode)',
+        'private_blog' => 'Require login across the front end',
+        'private_feed' => 'Disable public feeds',
+        'private_rest_api' => 'Require authentication for the REST API',
         'logo' => 'Logo attachment ID (0 uses the academy logo)',
         'color' => 'Button and link color',
         'art' => 'Show telescope illustration',
@@ -154,7 +159,7 @@ final class Admin
             wp_die('Invalid section');
         }
         $raw = field('configuration');
-        if ($section === 'academy' && (field('accept') !== '1' || $raw || live())) {
+        if ($section === 'academy' && (field('accept') !== '1' || $raw)) {
             wp_die('Invalid academy login request.');
         }
         $input = $raw ? json_decode($raw, true) : wp_unslash($_POST);
@@ -162,7 +167,9 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            $input += ['academy' => config('academy'), 'bridge' => config('bridge')];
+            foreach (['academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+                $input[$key] ??= config($key);
+            }
         }
         if (!is_array($input) || ($raw && array_diff_key(DEFAULTS, $input))) {
             wp_die('Invalid configuration');
@@ -266,6 +273,9 @@ final class Admin
             '">';
         wp_nonce_field('ol_save');
         foreach (self::GROUPS[$section] as $k) {
+            if ($k === 'private_blog') {
+                echo '<h3>Additional privacy rules</h3><p>Applies while Olama handles content permissions. Existing Members restrictions remain in force. Site-wide restrictions can affect public pages and integrations.</p>';
+            }
             $v = config($k);
             echo '<label>' . esc_html(self::LABELS[$k]);
             if (in_array($k, self::CHECKS, true)) {

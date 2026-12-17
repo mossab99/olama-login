@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0-beta.2 · 2026-12-17
+
+- Enable the branded WordPress login and Teacher and Family routes in one action.
+- Add a fallback for Members content rules, role restrictions, selected blocks and shortcodes, and private site, feed and REST settings.
+- List restricted content under Access & Security and link role management to Olama Users.
+
 ## 1.0.0 · 2026-12-17
 
 - Added observation, administrator preview and controlled live modes.

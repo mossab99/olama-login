@@ -50,7 +50,9 @@ final class Academy {
     }
 
     public static function panel() {
-        echo '<div class="ol-policy"><h3>Academy login</h3>';
+        echo '<div class="ol-policy"><h3>Academy login</h3><p>Academy routes · ' .
+            (live() && config('academy') ? 'Enabled' : 'Off') . ' &nbsp; Content permissions · ' .
+            (function_exists('members_plugin') ? 'Members' : (config('bridge') ? 'Olama Login' : 'Off')) . '</p>';
         echo '<p>Custom routes and authorized deep links take priority. Other roles retain WordPress routing.</p>';
         echo '<div style="overflow:auto"><table class="widefat striped"><thead><tr><th>Role</th><th>Detected slugs</th><th>After login</th><th>After logout</th></tr></thead><tbody>';
         $map = self::roleMap();
@@ -64,7 +66,7 @@ final class Academy {
         if (!url_to_postid(home_url('/family/'))) {
             echo '<p><strong>Check the Family URL.</strong> WordPress could not resolve /family/ to a post or page.</p>';
         }
-        if (!live() && current_user_can('edit_users')) {
+        if ((!live() || !config('academy') || !config('bridge')) && current_user_can('edit_users')) {
             echo '<form action="' . esc_url(admin_url('admin-post.php')) . '" method="post">';
             wp_nonce_field('ol_save');
             echo '<input type="hidden" name="action" value="ol_save"><input type="hidden" name="section" value="academy">';

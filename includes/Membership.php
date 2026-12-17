@@ -7,10 +7,14 @@ final class Membership {
     const META = '_members_access_role';
 
     private static function settings() {
-        return wp_parse_args(get_option('members_settings', []), [
+        $options = wp_parse_args(get_option('members_settings', []), [
             'explicit_denied_caps' => true, 'content_permissions' => true,
             'private_blog' => false, 'private_feed' => false, 'private_rest_api' => false,
         ]);
+        foreach (['private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            $options[$key] = $options[$key] || config($key);
+        }
+        return $options;
     }
 
     public static function boot() {
@@ -22,7 +26,7 @@ final class Membership {
             add_filter('rest_authentication_errors', static function ($result) {
                 if (is_wp_error($result) || is_user_logged_in()) return $result;
                 return new \WP_Error('ol_private', 'Authentication required.', ['status' => 401]);
-            }, 95);
+            }, PHP_INT_MAX);
         }
         add_action('template_redirect', static function () use ($options) {
             if ($options['private_feed'] && is_feed()) {
@@ -246,7 +250,7 @@ final class Membership {
             "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key IN (%s,%s)", self::META, '_role'
         ));
         $options = self::settings();
-        $state = function_exists('members_plugin') ? 'Members active · fallback on standby'
+        $state = function_exists('members_plugin') ? 'Members active · Olama defers to Members'
             : (config('bridge') ? 'Olama permissions active' : 'Olama permissions off');
         echo '<div class="ol-policy"><h3>Content and roles</h3><strong>' . esc_html($state) . '</strong>';
         echo '<p>' . (int) $count . ' items with role metadata. ' . esc_html(
@@ -262,5 +266,24 @@ final class Membership {
             echo '<a class="button" href="' . esc_url(admin_url('admin.php?page=olama-users-matrix')) . '">Capability matrix</a>';
         }
         echo '<p>Review private pages, block rules and add-ons before removing Members. Keep Restrict User Access active.</p></div>';
+        if (!$count || !current_user_can('edit_pages')) return;
+        $page = max(1, absint(field('permission_page', $_GET)));
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN (%s,%s)
+            ORDER BY post_id DESC LIMIT 20 OFFSET %d", self::META, '_role', ($page - 1) * 20
+        ));
+        echo '<details class="ol-policy"><summary>Review restricted content · ' . (int) $count . '</summary>';
+        echo '<table class="widefat striped"><thead><tr><th>Post or page</th><th>Direct role rules</th></tr></thead><tbody>';
+        foreach ($ids as $id) {
+            if (!get_post($id) || !current_user_can('edit_post', $id)) continue;
+            $roles = get_post_meta($id, self::META, false) ?: get_post_meta($id, '_role', false);
+            echo '<tr><td><a href="' . esc_url(get_edit_post_link($id)) . '">' .
+                esc_html(get_the_title($id) ?: '#' . $id) . '</a></td><td>' .
+                esc_html(implode(', ', array_filter($roles, 'is_string'))) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+        if ($page > 1) echo '<a href="' . esc_url(add_query_arg('permission_page', $page - 1)) . '">Previous</a> ';
+        if ($page * 20 < $count) echo '<a href="' . esc_url(add_query_arg('permission_page', $page + 1)) . '">Next</a>';
+        echo '</details>';
     }
 }

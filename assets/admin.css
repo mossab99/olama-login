@@ -67,3 +67,19 @@
 .ol-admin h3 {
   margin-top: 28px;
 }
+.ol-admin .ol-policy {
+  border: 1px solid #cbdedd;
+  border-inline-start: 4px solid #00665f;
+  padding: 18px 22px;
+  border-radius: 10px;
+  margin: 18px 0 26px;
+  background: #f7fbfb;
+}
+.ol-admin .ol-policy strong {
+  font-size: 14px;
+  display: inline;
+}
+.ol-admin .ol-policy h3 { margin: 0 0 12px; }
+.ol-admin .ol-policy td { overflow-wrap: anywhere; }
+.ol-admin .ol-policy label { justify-content: flex-start; gap: 8px; }
+.ol-admin .ol-policy .button-primary { background: #00665f; border-color: #00665f; }

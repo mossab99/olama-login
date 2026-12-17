@@ -49,6 +49,17 @@ expectAcademy(!Membership::canRead(get_post($child)), 'inherit protected parent'
 expectAcademy(Membership::restPost(new WP_REST_Response(['content'=>'secret-fixture']),get_post($id))->get_data() === ['id'=>$id], 'REST redaction');
 expectAcademy(do_shortcode('[members_logged_in]private[/members_logged_in]') === '', 'guest cannot see logged-in content');
 expectAcademy(str_contains(do_shortcode('[members_login_form]'), 'wp-login.php'), 'login form posts to WordPress');
+$originalQuery = $GLOBALS['wp_query'];
+$originalPost = $GLOBALS['post'];
+add_shortcode('olama_student_gateway', static fn() => 'gateway-only');
+wp_update_post(['ID' => $id, 'post_content' => 'hidden [olama_student_gateway] hidden']);
+$GLOBALS['wp_query'] = new WP_Query(['page_id' => $id]);
+$GLOBALS['post'] = get_post($id);
+$rendered = apply_filters('the_content', $GLOBALS['post']->post_content);
+expectAcademy(str_contains($rendered, 'gateway-only') && !str_contains($rendered, 'hidden'), 'gateway denial renders only gateway component');
+remove_shortcode('olama_student_gateway');
+$GLOBALS['wp_query'] = $originalQuery;
+$GLOBALS['post'] = $originalPost;
 $markup = '[members_access role="olama_family"]visible[/members_access]';
 $block = ['blockName'=>'core/paragraph','innerBlocks'=>[], 'innerHTML'=>'<p>private</p>',
     'innerContent'=>['<p>private</p>'], 'attrs'=>['blockPermissionsCondition'=>'=', 'blockPermissionsType'=>'role', 'blockPermissionsRoles'=>['olama_family']]];
@@ -75,6 +86,7 @@ Membership::save($id, get_post($id));
 expectAcademy(get_post_meta($id, '_members_access_role', false) === ['teacher'], 'accidental permission removal prevented');
 $_POST = [];
 $teacher->add_role('olama_family');
+expectAcademy(Academy::login($teacher) === admin_url('admin.php?page=olama-dashboard'), 'teacher priority for multiple roles');
 get_role('teacher')->add_cap('fixture_permission', false);
 get_role('olama_family')->add_cap('fixture_permission', true);
 expectAcademy(!user_can(new WP_User($teacher->ID), 'fixture_permission'), 'explicit denial across roles');

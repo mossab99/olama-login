@@ -1,5 +1,15 @@
 # Administrator guide
 
+## Academy prototype
+
+On a test copy, back up the database, keep an administrator session open and review the detected roles on Overview. Confirm the checkbox and click **Enable academy login** once. This selects live mode, academy redirects and Members fallback together. It leaves other plugins active and preserves existing MFA settings.
+
+Test with LoginPress and LoginWP inactive on the copy. Check sign-in, lost password, reset and logout in a separate browser. Teachers with `olama_hub_access` should reach the Olama Dashboard and families should reach `/family/`. Both default to the home page after logout. Explicit local destinations and configured login rules can take priority. Confirm both pages actually open with the intended permissions.
+
+Members retains control while active. With Members inactive, inspect **Access & Security** and compare restricted pages as a guest, allowed user and unrelated user. Test blocks, shortcodes, feeds, REST responses and any cached pages. The fallback reads existing Members options and role metadata. Keep that data. Use Olama Users for role and capability management. Direct file URLs, custom endpoints, other plugins' access rules and every Members add-on are outside this prototype's coverage. Keep Restrict User Access and any required MFA provider in place.
+
+For rollback, reactivate Members before disabling the fallback or Olama Login. Restore any extra privacy restrictions in Members first. Returning to observe mode leaves the fallback enabled independently. Restore LoginPress and LoginWP and verify sign-in again.
+
 Open Olama Tools → Olama Login, or Settings → Olama Login if the hub is unavailable. Viewing requires manage_options. Changes additionally require edit_users. Investigation requires list_users and revocation requires edit_user for the subject. All administrative forms use nonces. The five sections are English. The public experience defaults to Arabic and supports English.
 
 - **Overview** shows the most recent 1,000 observations in 24 hours, including missing coverage, confirmed successes, failures, rates, holds, p95 and overlap. No successes means verification is needed. Inspect both security events and latency before changing policy.

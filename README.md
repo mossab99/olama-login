@@ -1,4 +1,6 @@
-# Olama Login 1.0.0
+# Olama Login 1.1.0-beta.2
+
+For the prototype, open **Olama Tools → Olama Login → Overview**, review the detected roles and destinations, check the confirmation and select **Enable academy login**. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for compatibility checks and rollback.
 
 Arabic-first and English WordPress sign-in for أكاديمية علماء المستقبل · Future Scientists Academy. The plugin adds native login branding, account orchestration, Two-Factor policy, session controls and authentication diagnostics. Initial mode is **observe**. This is a staging candidate. Production acceptance is outstanding.
 
