@@ -41,6 +41,7 @@ const DEFAULTS = [
     'logo' => 0,
     'ar' => 'أهلاً بكم',
     'en' => 'Welcome',
+    'whatsapp' => '', 'call' => '',
     'support_ar' => 'للمساعدة، تواصل مع إدارة الأكاديمية.',
     'support_en' => 'For help, contact the academy office.',
 ];

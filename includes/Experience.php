@@ -8,7 +8,7 @@ function language()
 }
 function copy_text($ar, $en)
 {
-    return language() === 'ar' ? $ar : $en;
+    return translate(language() === 'ar' ? $ar : $en, 'olama-login');
 }
 function branding()
 {
@@ -52,17 +52,23 @@ return ob_get_clean();
 }
 function panel()
 {
-    ?>
-<aside class="ol-sky" aria-hidden="true"><div><span>FUTURE SCIENTISTS ACADEMY</span>
-<strong><?= esc_html(copy_text('هنا يبدأ الاكتشاف', 'Discovery starts here')) ?></strong></div>
-<?php if (config('art') && !Access::exam()): ?><img alt="" src="<?= esc_url(
-    plugins_url('assets/orbit.svg', FILE),
-) ?>"><?php endif; ?></aside>
-<?php
+    if (!config('art') || Access::exam()) return;
+    echo '<aside class="ol-sky" aria-hidden="true"><strong>' .
+        esc_html(copy_text('هنا يبدأ الاكتشاف','Discovery starts here')) . '</strong>';
+    readfile(__DIR__.'/../assets/sky.svg');
+    echo '</aside>';
 }
 function assistance()
 {
-    echo '<p class="ol-help">' . esc_html(config('support_' . language())) . '</p>';
+    echo '<div class="ol-help"><p>'.esc_html(config('support_' . language())).'</p>';
+    foreach (['whatsapp','call'] as $key) {
+        $number = config($key);
+        if (!preg_match('/^\+[1-9][0-9]{6,14}$/D',$number)) continue;
+        $wa = $key==='whatsapp';
+        echo '<a rel="noreferrer" href="'.esc_url($wa ? 'https://wa.me/'.substr($number,1) : 'tel:'.$number).'">' .
+            esc_html($wa ? copy_text('واتساب','WhatsApp') : copy_text('اتصل بنا','Call us')).'</a>';
+    }
+    echo '</div>';
 }
 add_action('init', function () {
     if (in_array(field('ol_lang', $_GET), ['ar', 'en'], true) && !headers_sent()) {
@@ -160,6 +166,7 @@ add_action('login_init', function () {
     );
     add_filter('login_body_class', function ($list) {
         $list[] = 'ol-academy';
+        if (!config('art') || Access::exam()) $list[] = 'ol-plain';
         return $list;
     });
     add_action(
@@ -168,12 +175,17 @@ add_action('login_init', function () {
             wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION);
             wp_add_inline_style(
                 'ol-login',
-                '.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
+                'body.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
             );
             wp_enqueue_script('ol-login', plugins_url('assets/login.js', FILE), [], VERSION, true);
         },
         999,
     );
+    $hint = static function () {
+        echo '<small class="ol-digit" id="ol-digit">'.esc_html(copy_text('يمكنك كتابة الرقم بالعربية أو الإنجليزية: ١٠٠١ أو 1001','Arabic or English digits both work: ١٠٠١ or 1001')).'</small>';
+    };
+    add_action('login_form',$hint);
+    add_action('lostpassword_form',$hint);
     add_action('login_header', __NAMESPACE__ . '\\panel');
     add_filter('login_message', fn($msg) => branding() . $msg);
     add_action('login_footer', __NAMESPACE__ . '\\assistance');

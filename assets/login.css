@@ -1,3 +1,4 @@
+@import url('fonts.css');
 body.ol-academy {
   --ink: #102d46;
   --paper: #fcfdfd;
@@ -5,7 +6,7 @@ body.ol-academy {
   background: var(--paper);
   color: var(--ink);
   font:
-    16px/1.65 'Segoe UI',
+    16px/1.65 OlamaPlex,'Segoe UI',
     Tahoma,
     Arial,
     sans-serif;
@@ -180,7 +181,7 @@ body.ol-academy {
   border-radius: 11px;
   min-height: 52px;
   font:
-    600 17px/1.5 'Segoe UI',
+    600 17px/1.5 OlamaPlex,'Segoe UI',
     Tahoma,
     Arial,
     sans-serif;
@@ -257,3 +258,19 @@ body.ol-academy {
     animation: none !important;
   }
 }
+
+.ol-academy .ol-sky svg{width:min(92%,540px);max-height:56vh}
+.ol-sky .lit{stroke:#ffdd99;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s ease}
+.ol-sky.s1 .lit1,.ol-sky.s2 .lit,.ol-sky.s3 .lit{stroke-dashoffset:0}
+.ol-sky .glow{opacity:0;transition:opacity .8s}.ol-sky.s3 .glow{opacity:1}
+body.ol-academy.ol-plain{padding-inline:5vw}
+.ol-academy #login .ol-digit{display:block;color:#4c647a;font-size:13px;line-height:1.6;margin:-9px 0 16px}
+.ol-academy .ol-help a{display:inline-block;padding:9px 18px;margin:12px 4px;border:1px solid #c7dfe0;border-radius:22px;text-decoration:none;color:var(--accent)}
+.ol-academy .ol-help a:hover{background:#e0f2ee}
+.ol-academy #login .notice:has(#ol-hold){background:#fff2d6;color:#704505;border-color:#c58524}
+.ol-academy #login input:not([type=checkbox]),.ol-academy #login .button-primary{font-family:OlamaPlex,Tahoma,sans-serif}
+.ol-academy #login .wp-pwd .button{color:var(--accent)}
+.ol-academy #login input[type=text],.ol-academy #login input[type=password]{font-size:17px}
+.ol-academy #login .ol-brand img{width:174px}
+.ol-academy #login .notice-success{background:#e0f2ee;border-color:#00665f}
+.ol-academy #login .ol-sub{line-height:1.65}

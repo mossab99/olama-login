@@ -62,7 +62,7 @@ final class Admin
             'lang',
             'ar',
             'en',
-            'support_ar',
+            'call','whatsapp','support_ar',
             'support_en',
             'routes',
             'logout',
@@ -144,6 +144,7 @@ final class Admin
             $v = trim((string) $v);
             $out[$k] = match ($k) {
                 'mode' => in_array($v, ['observe', 'preview', 'live'], true) ? $v : 'observe',
+                'call','whatsapp' => !$v || preg_match('/^\+[1-9][0-9]{6,14}$/D',$v) ? $v : wp_die('Use an international number starting with +.'),
                 'lang' => $v === 'en' ? 'en' : 'ar',
                 'color' => sanitize_hex_color($v) ?: DEFAULTS['color'],
                 'logo' => absint($v),
@@ -177,7 +178,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['call','whatsapp','policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }
