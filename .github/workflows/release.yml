@@ -2,7 +2,6 @@ name: Verify and package Olama Login
 on:
   pull_request:
   workflow_dispatch:
-  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -22,7 +21,7 @@ jobs:
       - run: php tests/unit.php
       - run: node --check assets/login.js
   package:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     steps:
