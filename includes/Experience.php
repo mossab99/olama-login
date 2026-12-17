@@ -1,0 +1,227 @@
+<?php
+namespace Olama\Login;
+defined('ABSPATH') || exit();
+function language()
+{
+    $v = field('ol_lang', $_GET) ?: field('ol_lang', $_COOKIE);
+    return in_array($v, ['ar', 'en'], true) ? $v : config('lang');
+}
+function copy_text($ar, $en)
+{
+    return language() === 'ar' ? $ar : $en;
+}
+function branding()
+{
+    $a = field('action', $_REQUEST);
+    if (Telemetry::$kind === 'mfa_challenge') {
+        $a = 'validate_2fa';
+    }
+    if (isset($_GET['checkemail'])) {
+        $a = 'checkemail';
+    }
+    $heading = match ($a) {
+        'checkemail' => copy_text('تحقق من بريدك الإلكتروني', 'Check your email'),
+        'lostpassword', 'retrievepassword' => copy_text('استعادة كلمة المرور', 'Recover your password'),
+        'rp', 'resetpass' => copy_text('تعيين كلمة المرور', 'Reset your password'),
+        'validate_2fa', 'revalidate_2fa' => copy_text('التحقق بخطوتين', 'Two-step verification'),
+        default => config(language()),
+    };
+    $logo = wp_get_attachment_image_url(config('logo'), 'medium') ?: plugins_url('assets/academy.png', FILE);
+    $switch = add_query_arg(
+        'ol_lang',
+        copy_text('en', 'ar'),
+        remove_query_arg(['key', 'login', '_wpnonce', 'token', 'wp-auth-id', 'wp-auth-nonce']),
+    );
+    if (in_array($a, ['validate_2fa', 'revalidate_2fa'], true)) {
+        $switch = add_query_arg('ol_lang', copy_text('en', 'ar'), wp_login_url());
+    }
+    ob_start();
+    ?>
+<div class="ol-brand"><img width="190" height="76" src="<?= esc_url($logo) ?>" alt="<?= esc_attr(
+    copy_text('أكاديمية علماء المستقبل', 'Future Scientists Academy'),
+) ?>">
+<a hreflang="<?= esc_attr(copy_text('en', 'ar')) ?>" href="<?= esc_url($switch) ?>"><?= esc_html(
+    copy_text('English', 'العربية'),
+) ?></a></div>
+<h2><?= esc_html($heading) ?></h2>
+<?php
+if (!$a || $a === 'login'): ?><p class="ol-sub"><?= esc_html(
+    copy_text('تسجيل الدخول إلى منصة أكاديمية علماء المستقبل', 'Sign in to Future Scientists Academy'),
+) ?></p><?php endif;
+return ob_get_clean();
+}
+function panel()
+{
+    ?>
+<aside class="ol-sky" aria-hidden="true"><div><span>FUTURE SCIENTISTS ACADEMY</span>
+<strong><?= esc_html(copy_text('هنا يبدأ الاكتشاف', 'Discovery starts here')) ?></strong></div>
+<?php if (config('art') && !Access::exam()): ?><img alt="" src="<?= esc_url(
+    plugins_url('assets/orbit.svg', FILE),
+) ?>"><?php endif; ?></aside>
+<?php
+}
+function assistance()
+{
+    echo '<p class="ol-help">' . esc_html(config('support_' . language())) . '</p>';
+}
+add_action('init', function () {
+    if (in_array(field('ol_lang', $_GET), ['ar', 'en'], true) && !headers_sent()) {
+        setcookie('ol_lang', language(), [
+            'path' => COOKIEPATH ?: '/',
+            'secure' => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+});
+add_action('login_init', function () {
+    if (!live() || isset($_GET['ol_native']) || isset($_REQUEST['interim-login'])) {
+        return;
+    }
+    nocache_headers();
+    switch_to_locale(copy_text('ar', 'en_US'));
+    add_filter(
+        'language_attributes',
+        fn() => 'lang="' . copy_text('ar', 'en') . '" dir="' . copy_text('rtl', 'ltr') . '"',
+    );
+    add_filter('login_display_language_dropdown', '__return_false');
+    add_filter('login_remember_me_help_text', '__return_empty_string');
+    add_filter(
+        'gettext',
+        function ($v, $s, $domain) {
+            if ($domain === 'two-factor' && language() === 'ar') {
+                return match ($s) {
+                    'Enter a recovery code.' => 'أدخل أحد رموز الاسترداد.',
+                    'Recovery Code:' => 'رمز الاسترداد',
+                    'Verification Code:' => 'رمز التحقق',
+                    'Verify' => 'تحقق',
+                    default => $v,
+                };
+            }
+            if ($domain !== 'default') {
+                return $v;
+            }
+            return match ($s) {
+                'Username or Email Address' => copy_text(
+                    'اسم المستخدم أو رقم العائلة',
+                    'Username or family number',
+                ),
+                'Password' => copy_text('كلمة المرور', 'Password'),
+                'Remember Me' => copy_text('تذكرني', 'Remember me'),
+                'Log In', 'Log in' => copy_text('تسجيل الدخول', 'Sign in'),
+                'Lost your password?' => copy_text('نسيت كلمة المرور؟', 'Forgot your password?'),
+                'Get New Password' => copy_text('إرسال رابط الاستعادة', 'Send recovery link'),
+                'New password' => copy_text('كلمة المرور الجديدة', 'New password'),
+                'Save Password' => copy_text('حفظ كلمة المرور', 'Save password'),
+                'Generate Password' => copy_text('اقتراح كلمة مرور', 'Generate password'),
+                'Your password has been reset.' => copy_text(
+                    'تم تغيير كلمة المرور بنجاح.',
+                    'Your password has been reset.',
+                ),
+                'Please enter your username or email address. You will receive an email message with instructions on how to reset your password.'
+                    => copy_text(
+                    'أدخل اسم المستخدم أو البريد الإلكتروني لتلقّي رابط الاستعادة.',
+                    'Enter your username or email to request a recovery link.',
+                ),
+                'Enter your new password below or generate one.' => copy_text(
+                    'اختر كلمة مرور جديدة أو اطلب اقتراحاً.',
+                    'Choose or generate a new password.',
+                ),
+                'Check your email for the confirmation link, then visit the <a href="%s">login page</a>.'
+                    => copy_text(
+                    'إذا كان الحساب مؤهلاً فستصلك رسالة. <a href="%s">العودة لتسجيل الدخول</a>',
+                    'If eligible, you will receive an email. <a href="%s">Return to sign in</a>',
+                ),
+                default => $v,
+            };
+        },
+        20,
+        3,
+    );
+    add_filter(
+        'login_errors',
+        function ($error) {
+            if (field('action', $_REQUEST) === 'lostpassword') {
+                if (in_array(field('error', $_GET), ['invalidkey', 'expiredkey'], true)) {
+                    return copy_text(
+                        'الرابط غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً.',
+                        'Invalid or expired link. Request another link.',
+                    );
+                }
+                return copy_text(
+                    'إذا كان الحساب مؤهلاً فستصلك رسالة.',
+                    'If eligible, you will receive an email.',
+                );
+            }
+            return copy_text(
+                'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.',
+                'Sign-in failed. Check your details and try again.',
+            );
+        },
+        PHP_INT_MAX,
+    );
+    add_filter('login_body_class', function ($list) {
+        $list[] = 'ol-academy';
+        return $list;
+    });
+    add_action(
+        'login_enqueue_scripts',
+        function () {
+            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], '1.0.0');
+            wp_add_inline_style(
+                'ol-login',
+                '.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
+            );
+            wp_enqueue_script('ol-login', plugins_url('assets/login.js', FILE), [], '1.0.0', true);
+        },
+        999,
+    );
+    add_action('login_header', __NAMESPACE__ . '\\panel');
+    add_filter('login_message', fn($msg) => branding() . $msg);
+    add_action('login_footer', __NAMESPACE__ . '\\assistance');
+});
+add_shortcode('olama_login', function () {
+    if (!live() && !current_user_can('manage_options')) {
+        return '';
+    }
+    if (!headers_sent()) {
+        nocache_headers();
+    }
+    if (is_user_logged_in()) {
+        return '<a href="' .
+            esc_url(wp_logout_url()) .
+            '">' .
+            esc_html(copy_text('تسجيل الخروج', 'Sign out')) .
+            '</a>';
+    }
+    $url = wp_login_url(get_permalink());
+    return '<a class="ol-signin" href="' .
+        esc_url($url) .
+        '">' .
+        esc_html(copy_text('تسجيل الدخول', 'Sign in')) .
+        '</a>';
+});
+add_action('template_redirect', function () {
+    if (
+        live() &&
+        is_singular() &&
+        !is_user_logged_in() &&
+        has_shortcode(get_post()->post_content, 'olama_login')
+    ) {
+        nocache_headers();
+        $requested = field('redirect_to', $_GET);
+        wp_safe_redirect(wp_login_url(Access::safe($requested) ? $requested : ''));
+        exit();
+    }
+});
+add_action('admin_post_ol_preview', function () {
+    if (!current_user_can('manage_options')) {
+        wp_die('Forbidden');
+    }
+    nocache_headers();
+    ?>
+<!doctype html><html lang="<?= esc_attr(
+    language(),
+) ?>" dir="<?= esc_attr(copy_text('rtl', 'ltr')) ?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="<?= esc_url(plugins_url('assets/login.css', FILE)) ?>"><body class="ol-academy" style="--accent:<?= esc_attr(config('color')) ?>"><?php panel(); ?><main id="login"><?= branding() ?><fieldset disabled><?php wp_login_form(['label_username' => copy_text('اسم المستخدم أو رقم العائلة', 'Username or family number'), 'label_password' => copy_text('كلمة المرور', 'Password'), 'label_remember' => copy_text('تذكرني', 'Remember me'), 'label_log_in' => copy_text('تسجيل الدخول', 'Sign in')]); ?></fieldset></main><?php assistance(); ?></body></html>
+<?php exit();
+});

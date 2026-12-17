@@ -1,0 +1,42 @@
+name: Verify and package Olama Login
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/unit.php
+      - run: node --check assets/login.js
+  package:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir olama-login
+          cp -R assets includes olama-login.php uninstall.php README.md CHANGELOG.md olama-login/
+          zip -qr olama-login.zip olama-login
+          sha256sum olama-login.zip > olama-login.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olama-login
+          path: |
+            olama-login.zip
+            olama-login.zip.sha256

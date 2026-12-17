@@ -1,0 +1,259 @@
+body.ol-academy {
+  --ink: #102d46;
+  --paper: #fcfdfd;
+  --accent: #00665f;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.65 'Segoe UI',
+    Tahoma,
+    Arial,
+    sans-serif;
+  display: flex;
+  min-height: 100svh;
+  height: auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 42px 5vw;
+  padding-inline-start: 51vw;
+}
+.ol-academy .ol-sky {
+  position: fixed;
+  inset-block: 16px;
+  inset-inline-start: 16px;
+  width: 45vw;
+  border-radius: 25px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 80%, #13686d, transparent 66%), linear-gradient(145deg, #102e4b, #082038);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  gap: 3vh;
+}
+.ol-sky span {
+  font: 600 11px/2 system-ui;
+  letter-spacing: 3px;
+  color: #f0ce91;
+}
+.ol-sky strong {
+  display: block;
+  font-size: clamp(26px, 3vw, 54px);
+  font-weight: 600;
+  margin-top: 10px;
+}
+.ol-sky img {
+  width: 93%;
+  height: min(54vh, 43vw);
+  object-fit: contain;
+}
+.ol-academy #login {
+  box-sizing: border-box;
+  width: min(100%, 416px);
+  padding: 0;
+  margin: auto auto 0;
+  min-width: 0;
+}
+.ol-academy #login .wp-login-logo,
+.ol-academy #backtoblog,
+.ol-academy .privacy-policy-page-link {
+  display: none;
+}
+.ol-academy .ol-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: clamp(22px, 5vh, 64px);
+}
+.ol-brand img {
+  max-width: 66%;
+  height: auto;
+  object-fit: contain;
+}
+.ol-academy #login a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ol-academy #login .ol-brand a {
+  padding: 7px 15px;
+  border: 1px solid #d0dddf;
+  border-radius: 22px;
+  font-size: 14px;
+  text-decoration: none;
+}
+.ol-academy #login h2 {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 700;
+  margin: 0 0 6px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ol-academy #login .ol-sub,
+.ol-academy .ol-help {
+  color: #526980;
+  font-size: 16px;
+  margin: 0 0 30px;
+}
+.ol-academy #login form,
+.ol-academy #login fieldset {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  margin: 18px 0 0;
+  overflow: visible;
+  min-width: 0;
+}
+.ol-academy #login label {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  display: inline-block;
+  margin-bottom: 7px;
+}
+.ol-academy #login .input {
+  box-sizing: border-box;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #b9cbd3;
+  border-radius: 11px;
+  font: 18px/1.4 inherit;
+  font-size: 18px;
+  min-height: 52px;
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 4px #112f4505;
+}
+.ol-academy #login .wp-pwd {
+  position: relative;
+}
+.ol-academy #login .wp-pwd input {
+  padding-right: 50px;
+}
+.ol-academy #login .wp-hide-pw {
+  height: 50px;
+  width: 48px;
+  top: 0;
+  right: 0;
+  left: auto;
+  color: var(--accent);
+}
+.ol-academy #login .forgetmenot {
+  float: none;
+  margin: 0 0 14px;
+}
+.ol-academy #login .forgetmenot label {
+  font-weight: 400;
+  margin: 0;
+}
+.ol-academy #login input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  vertical-align: middle;
+  margin: 0;
+  margin-inline-end: 5px;
+}
+.ol-academy #login .submit {
+  margin: 0;
+  padding: 0;
+  float: none;
+}
+.ol-academy #login .button-primary {
+  box-sizing: border-box;
+  display: block;
+  float: none;
+  width: 100%;
+  margin: 16px 0 0;
+  border: 0;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 11px;
+  min-height: 52px;
+  font:
+    600 17px/1.5 'Segoe UI',
+    Tahoma,
+    Arial,
+    sans-serif;
+  box-shadow: 0 5px 12px #00665f20;
+  cursor: pointer;
+  white-space: normal;
+}
+.ol-academy #login .button-primary:hover {
+  filter: brightness(0.9);
+}
+.ol-academy #login [aria-busy] .button-primary {
+  opacity: 0.74;
+  cursor: progress;
+}
+.ol-academy #login #nav {
+  padding: 0;
+  text-align: center;
+  font-size: 15px;
+  margin: 22px 0 0;
+}
+.ol-academy #login :focus-visible {
+  outline: 3px solid #26868c;
+  outline-offset: 3px;
+}
+.ol-academy .ol-help {
+  margin: 32px auto auto;
+  font-size: 14px;
+  border-top: 1px solid #dce5e7;
+  width: min(100%, 416px);
+  text-align: center;
+  padding-top: 21px;
+}
+.ol-academy #login .notice {
+  border-radius: 7px;
+  font-size: 15px;
+  margin: 14px 0;
+  box-shadow: none;
+  background: #eff5f6;
+  overflow-wrap: anywhere;
+}
+.ol-academy #login .notice-error {
+  background: #fff1ec;
+  color: #872e22;
+}
+.ol-academy #login * {
+  max-width: 100%;
+  animation: none;
+}
+@media (max-width: 840px) {
+  body.ol-academy {
+    padding: 28px clamp(20px, 6vw, 52px);
+  }
+  .ol-academy .ol-sky {
+    display: none;
+  }
+  .ol-academy .ol-brand {
+    margin-bottom: 24px;
+  }
+  .ol-brand img {
+    width: 155px;
+  }
+  .ol-academy #login .ol-sub {
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+  .ol-academy .ol-help {
+    margin-top: 22px;
+    padding-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ol-academy * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

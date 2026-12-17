@@ -1,0 +1,69 @@
+.ol-admin {
+  max-width: 1120px;
+  color: #12324c;
+}
+.ol-admin nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.ol-admin nav a {
+  background: #fff;
+  border-radius: 7px;
+  padding: 12px 16px;
+  text-decoration: none;
+  color: #0a5255;
+}
+.ol-admin nav .selected {
+  background: #0a5255;
+  color: white;
+}
+.ol-admin section {
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+}
+.ol-admin .ol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
+  gap: 12px;
+}
+.ol-admin article,
+.ol-admin pre {
+  background: #f1f7f8;
+  border-radius: 8px;
+  padding: 18px;
+  overflow: auto;
+}
+.ol-admin strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.8;
+}
+.ol-admin label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 12px 0;
+  gap: 18px;
+}
+.ol-admin input[type='text'],
+.ol-admin textarea {
+  width: 52%;
+}
+.ol-admin details {
+  padding: 14px;
+  border-bottom: 1px solid #d2e2e3;
+}
+.ol-admin summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ol-admin form {
+  padding: 12px 0;
+}
+.ol-admin h3 {
+  margin-top: 28px;
+}
