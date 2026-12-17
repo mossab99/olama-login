@@ -107,6 +107,10 @@ try {
     update_option('ol_login', $settings + ['policies'=>$rules]);
     ensureProtection(!Olama\Login\Networks::allowed($employee),'role disabled');
     update_option('ol_login',$settings);
+    ensureProtection(is_array(Olama\Login\Inspector::conflicts($employee)), 'role audit');
+    wp_set_current_user(username_exists('labadmin'));
+    ob_start(); Olama\Login\Inspector::audit(); $audit=ob_get_clean();
+    ensureProtection(str_contains($audit,'Members') && !$wpdb->last_error,'Members audit renders');
     // Pad the disposable site's user list without generating hundreds of password hashes.
     for ($i=0; $i<101; $i++) {
         $login = 'padding_' . $i;

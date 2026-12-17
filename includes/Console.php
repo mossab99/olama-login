@@ -1,6 +1,7 @@
 <?php
 namespace Olama\Login;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/Inspector.php';
 final class Console {
     const NAV = [
         'overview'=>['اليوم','Today','dashboard'],
@@ -19,7 +20,7 @@ final class Console {
         return translate(self::ar() ? $ar : $en,'olama-login');
     }
     static function url($section,$args=[]) {
-        return esc_url(add_query_arg($args+['page'=>'olama-login','section'=>$section,'ui'=>self::ar()?'ar':'en'],admin_url('admin.php')));
+        return esc_url(add_query_arg($args+['page'=>'olama-login','section'=>$section,'ui'=>self::ar()?'ar':'en'],menu_page_url('olama-login',false) ?: admin_url('admin.php')));
     }
     static function render() {
         Admin::guard();
@@ -44,7 +45,7 @@ final class Console {
         if (isset($_GET['saved'])) echo '<p role="status" class="ola-ok">'.$t('تم حفظ الإعدادات','Settings saved').'</p>';
         if ($s==='overview') self::today();
         if ($s==='people') self::people();
-        if ($s==='pages') Membership::panel();
+        if ($s==='pages') Inspector::audit();
         if ($s==='settings') self::advanced();
         if (isset(Admin::GROUPS[$s]) && current_user_can('edit_users')) self::form($s);
         echo '</main></div>';

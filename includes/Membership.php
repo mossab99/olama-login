@@ -111,7 +111,11 @@ final class Membership {
         [$source, $roles] = self::policy($post);
         if (!$roles) return true;
         if (!is_user_logged_in() || is_feed()) return false;
-        $user = wp_get_current_user();
+        return self::canReadAs($post,wp_get_current_user());
+    }
+    public static function canReadAs($post,$user) {
+        [$source,$roles]=self::policy($post);
+        if (!$roles) return true;
         return (int) $source->post_author === $user->ID || user_can($user, 'restrict_content')
             || user_can($user, 'edit_post', $source->ID)
             || (bool) array_intersect($user->roles, array_filter($roles, 'is_string'));
@@ -244,46 +248,4 @@ final class Membership {
         if (array_diff($next, $old) || array_diff($old, $next)) Telemetry::security('content_access_changed');
     }
 
-    public static function panel() {
-        global $wpdb;
-        $count = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key IN (%s,%s)", self::META, '_role'
-        ));
-        $options = self::settings();
-        $state = function_exists('members_plugin') ? 'Members active · Olama defers to Members'
-            : (config('bridge') ? 'Olama permissions active' : 'Olama permissions off');
-        echo '<div class="ol-policy"><h3>Content and roles</h3><strong>' . esc_html($state) . '</strong>';
-        echo '<p>' . (int) $count . ' items with role metadata. ' . esc_html(
-            $options['content_permissions'] ? 'Content permissions enabled.' : 'Legacy content permissions disabled.'
-        ) . '</p>';
-        echo '<p>Site login required · ' . ($options['private_blog'] ? 'Yes' : 'No') .
-            ' &nbsp; Private feed · ' . ($options['private_feed'] ? 'Yes' : 'No') .
-            ' &nbsp; Private REST · ' . ($options['private_rest_api'] ? 'Yes' : 'No') . '</p>';
-        if (current_user_can('olama_users_roles_manage')) {
-            echo '<a class="button" href="' . esc_url(admin_url('admin.php?page=olama-users-roles')) . '">Manage roles</a> ';
-        }
-        if (current_user_can('olama_users_matrix_manage')) {
-            echo '<a class="button" href="' . esc_url(admin_url('admin.php?page=olama-users-matrix')) . '">Capability matrix</a>';
-        }
-        echo '<p>Review private pages, block rules and add-ons before removing Members. Keep Restrict User Access active.</p></div>';
-        if (!$count || !current_user_can('edit_pages')) return;
-        $page = max(1, absint(field('permission_page', $_GET)));
-        $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN (%s,%s)
-            ORDER BY post_id DESC LIMIT 20 OFFSET %d", self::META, '_role', ($page - 1) * 20
-        ));
-        echo '<details class="ol-policy"><summary>Review restricted content · ' . (int) $count . '</summary>';
-        echo '<table class="widefat striped"><thead><tr><th>Post or page</th><th>Direct role rules</th></tr></thead><tbody>';
-        foreach ($ids as $id) {
-            if (!get_post($id) || !current_user_can('edit_post', $id)) continue;
-            $roles = get_post_meta($id, self::META, false) ?: get_post_meta($id, '_role', false);
-            echo '<tr><td><a href="' . esc_url(get_edit_post_link($id)) . '">' .
-                esc_html(get_the_title($id) ?: '#' . $id) . '</a></td><td>' .
-                esc_html(implode(', ', array_filter($roles, 'is_string'))) . '</td></tr>';
-        }
-        echo '</tbody></table>';
-        if ($page > 1) echo '<a href="' . esc_url(add_query_arg('permission_page', $page - 1)) . '">Previous</a> ';
-        if ($page * 20 < $count) echo '<a href="' . esc_url(add_query_arg('permission_page', $page + 1)) . '">Next</a>';
-        echo '</details>';
-    }
 }
