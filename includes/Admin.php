@@ -52,7 +52,9 @@ final class Admin
         'settings' => 'Settings',
     ];
     const GROUPS = [
+        'academy' => ['mode', 'academy', 'bridge'],
         'experience' => [
+            'academy',
             'logo',
             'color',
             'art',
@@ -65,10 +67,12 @@ final class Admin
             'logout',
         ],
         'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'single', 'roles', 'mfa'],
-        'settings' => ['mode', 'days', 'profile', 'exam'],
+        'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
     ];
-    const CHECKS = ['mfa', 'profile', 'exam', 'limit', 'art'];
+    const CHECKS = ['mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge'];
     const LABELS = [
+        'academy' => 'Use Teacher and Family academy routes in live mode',
+        'bridge' => 'Protect Members content when Members is inactive (independent of login mode)',
         'logo' => 'Logo attachment ID (0 uses the academy logo)',
         'color' => 'Button and link color',
         'art' => 'Show telescope illustration',
@@ -150,11 +154,23 @@ final class Admin
             wp_die('Invalid section');
         }
         $raw = field('configuration');
+        if ($section === 'academy' && (field('accept') !== '1' || $raw || live())) {
+            wp_die('Invalid academy login request.');
+        }
         $input = $raw ? json_decode($raw, true) : wp_unslash($_POST);
+        if ($section === 'academy') {
+            $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
+        }
+        if ($raw && is_array($input)) {
+            $input += ['academy' => config('academy'), 'bridge' => config('bridge')];
+        }
         if (!is_array($input) || ($raw && array_diff_key(DEFAULTS, $input))) {
             wp_die('Invalid configuration');
         }
         $out = self::clean($input, $raw ? array_keys(DEFAULTS) : self::GROUPS[$section]);
+        if (config('bridge') && !$out['bridge'] && !function_exists('members_plugin')) {
+            wp_die('Reactivate Members before removing protection for restricted content.');
+        }
         if (
             $out['mode'] === 'live' &&
             class_exists('Olama_Users_Plugin') &&
@@ -204,7 +220,7 @@ final class Admin
         }
         Telemetry::security('configuration');
         $target = wp_get_referer() ?: admin_url('admin.php?page=olama-login');
-        wp_safe_redirect(add_query_arg(['saved' => '1', 'section' => $section], $target));
+        wp_safe_redirect(add_query_arg(['saved' => '1', 'section' => $section === 'academy' ? 'overview' : $section], $target));
         exit();
     }
     static function revoke()
@@ -398,6 +414,7 @@ final class Admin
             echo '<p role="status">Settings saved.</p>';
         }
         if ($s === 'overview') {
+            Academy::panel();
             echo '<p>Last 24 hours · newest 1,000 observations · ' .
                 esc_html($r['coverage']['last'] ? wp_date('Y-m-d H:i', $r['coverage']['last']) : 'No data') .
                 '</p><div class="ol-grid">';
@@ -432,6 +449,7 @@ final class Admin
             }
         }
         if ($s === 'access') {
+            Membership::panel();
             echo '<p>' .
                 (Access::provider() ? 'Two-Factor detected' : 'Two-Factor unavailable') .
                 ' · Enroll in your WordPress profile and store recovery codes offline. Temporary expiry is managed in Olama Users.</p>';
@@ -475,6 +493,6 @@ add_action('admin_post_ol_export', [Admin::class, 'download']);
 add_action('admin_post_ol_revoke', [Admin::class, 'revoke']);
 add_action('admin_enqueue_scripts', function () {
     if (field('page', $_GET) === 'olama-login') {
-        wp_enqueue_style('ol-admin', plugins_url('assets/admin.css', FILE), [], '1.0.0');
+        wp_enqueue_style('ol-admin', plugins_url('assets/admin.css', FILE), [], VERSION);
     }
 });

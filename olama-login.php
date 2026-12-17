@@ -2,14 +2,17 @@
 /**
  * Plugin Name: Olama Login
  * Description: Academy sign-in, authentication controls and diagnostics.
- * Version: 1.0.0
+ * Version: 1.1.0-beta.1
  * Requires PHP: 8.2
  * Text Domain: olama-login
  */
 namespace Olama\Login;
 defined('ABSPATH') || exit();
 const FILE = __FILE__;
+const VERSION = '1.1.0-beta.1';
 const DEFAULTS = [
+    'academy' => 0,
+    'bridge' => 0,
     'mode' => 'observe',
     'profile' => 1,
     'limit' => 1,
@@ -118,6 +121,13 @@ add_action(
         }
         require_once __DIR__ . '/includes/Telemetry.php';
         require_once __DIR__ . '/includes/Access.php';
+        require_once __DIR__ . '/includes/Academy.php';
+        if (is_admin() || config('bridge')) {
+            require_once __DIR__ . '/includes/Membership.php';
+            if (config('bridge') && !function_exists('members_plugin')) {
+                Membership::boot();
+            }
+        }
         Telemetry::boot();
         if (live()) {
             Access::boot();

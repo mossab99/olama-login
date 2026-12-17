@@ -1,0 +1,77 @@
+<?php
+namespace Olama\Login;
+defined('ABSPATH') || exit;
+
+/** Explicit academy defaults. No grants or user mutations. */
+final class Academy {
+    public static function destinations() {
+        return [
+            'teacher' => admin_url('admin.php?page=olama-dashboard'),
+            'family'  => home_url('/family/'),
+        ];
+    }
+
+    public static function roleMap() {
+        $map = ['teacher' => [], 'family' => []];
+        foreach (wp_roles()->roles as $slug => $role) {
+            foreach (array_keys($map) as $type) {
+                if (in_array($slug, [$type, 'olama_' . $type], true)
+                    || strtolower(trim($role['name'])) === $type) {
+                    $map[$type][] = $slug;
+                    break;
+                }
+            }
+        }
+        return $map;
+    }
+
+    public static function matches($user, $type) {
+        return $user instanceof \WP_User && (bool) array_intersect(
+            $user->roles, self::roleMap()[$type] ?? []
+        );
+    }
+
+    public static function login($user) {
+        if (!config('academy')) return '';
+        foreach (self::destinations() as $type => $url) {
+            if (!self::matches($user, $type)) continue;
+            if ($type === 'teacher' && !user_can($user, 'olama_hub_access')) continue;
+            if (Access::safe($url)) return $url;
+        }
+        return '';
+    }
+
+    public static function logout($url, $requested, $user) {
+        if (Access::safe(config('logout'))) return config('logout');
+        if (config('academy') && (self::matches($user, 'teacher') || self::matches($user, 'family'))) {
+            return home_url('/');
+        }
+        return Access::safe($url) ? $url : home_url('/');
+    }
+
+    public static function panel() {
+        echo '<div class="ol-policy"><h3>Academy login</h3>';
+        echo '<p>Custom routes and authorized deep links take priority. Other roles retain WordPress routing.</p>';
+        echo '<div style="overflow:auto"><table class="widefat striped"><thead><tr><th>Role</th><th>Detected slugs</th><th>After login</th><th>After logout</th></tr></thead><tbody>';
+        $map = self::roleMap();
+        foreach (self::destinations() as $type => $url) {
+            echo '<tr><th>' . esc_html(ucfirst($type)) . '</th><td>' .
+                esc_html(implode(', ', $map[$type]) ?: 'No matching role') . '</td><td>' .
+                esc_html($url) . '</td><td>' . esc_html(home_url('/')) . '</td></tr>';
+        }
+        echo '</tbody></table></div>';
+        echo '<p>Teacher requires <code>olama_hub_access</code>. No permissions are granted automatically.</p>';
+        if (!url_to_postid(home_url('/family/'))) {
+            echo '<p><strong>Check the Family URL.</strong> WordPress could not resolve /family/ to a post or page.</p>';
+        }
+        if (!live() && current_user_can('edit_users')) {
+            echo '<form action="' . esc_url(admin_url('admin-post.php')) . '" method="post">';
+            wp_nonce_field('ol_save');
+            echo '<input type="hidden" name="action" value="ol_save"><input type="hidden" name="section" value="academy">';
+            echo '<label><input type="checkbox" required name="accept" value="1">Enable branded sign-in, academy routes and Members fallback on this site.</label>';
+            submit_button('Enable academy login', 'primary', 'submit', false);
+            echo '</form>';
+        }
+        echo '<p>Manage custom destinations under Experience. This does not deactivate other plugins.</p></div>';
+    }
+}

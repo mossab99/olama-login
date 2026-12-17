@@ -167,12 +167,12 @@ add_action('login_init', function () {
     add_action(
         'login_enqueue_scripts',
         function () {
-            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], '1.0.0');
+            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION);
             wp_add_inline_style(
                 'ol-login',
                 '.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
             );
-            wp_enqueue_script('ol-login', plugins_url('assets/login.js', FILE), [], '1.0.0', true);
+            wp_enqueue_script('ol-login', plugins_url('assets/login.js', FILE), [], VERSION, true);
         },
         999,
     );

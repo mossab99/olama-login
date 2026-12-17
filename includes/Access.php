@@ -347,6 +347,10 @@ final class Access
         if ($reserved) {
             return home_url('/');
         }
+        $academy = Academy::login($u);
+        if ($academy) {
+            return $academy;
+        }
         return self::safe($default) ? $default : home_url('/');
     }
     static function destination($url)
@@ -568,15 +572,7 @@ final class Access
         add_action('wp_loaded', function () {
             add_filter('login_redirect', [self::class, 'route'], 9999, 3);
             add_filter('login_redirect', fn($url) => self::safe($url) ? $url : home_url('/'), PHP_INT_MAX);
-            add_filter(
-                'logout_redirect',
-                fn($url) => self::safe(config('logout'))
-                    ? config('logout')
-                    : (self::safe($url)
-                        ? $url
-                        : home_url('/')),
-                PHP_INT_MAX,
-            );
+            add_filter('logout_redirect', [Academy::class, 'logout'], PHP_INT_MAX, 3);
         });
     }
     static function recovered()

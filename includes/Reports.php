@@ -187,7 +187,7 @@ final class Reports
             $warnings[] = 'Verify HTTPS and origin scheme before rollout.';
         }
         $summary = [
-            'version' => '1.0.0',
+            'version' => VERSION,
             'environment' => [
                 'php' => PHP_VERSION,
                 'wp' => get_bloginfo('version'),
