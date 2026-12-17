@@ -32,6 +32,13 @@ update_option(Olama_Users_Roles::GRANTS_OPTION, $grants);
 expectAcademy(apply_filters('login_redirect', admin_url(), '', $teacher) === admin_url('admin.php?page=olama-dashboard'), 'teacher reaches dashboard');
 expectAcademy(apply_filters('login_redirect', admin_url(), '', $family) === home_url('/family/'), 'family portal');
 expectAcademy(apply_filters('login_redirect', admin_url(), '', $other) === admin_url(), 'unmatched role retains default');
+expectAcademy(apply_filters('login_redirect', admin_url(), '', $admin) === admin_url(), 'administrator retains default');
+$employee = get_user_by('login', 'emp99'); // Created by bench.php with an Olama Users identity.
+foreach (['', '/', home_url('/'), home_url()] as $target) {
+    expectAcademy(apply_filters('login_redirect', home_url('/'), $target, $family) === home_url('/family/'), 'standard family login reaches portal');
+    expectAcademy(apply_filters('login_redirect', home_url('/'), $target, $employee) === admin_url('admin.php?page=olama-dashboard'), 'non-teacher staff reaches hub');
+}
+expectAcademy(Access::route('/', '/reports/', $employee) === '/reports/', 'staff deep link');
 foreach ([$family, $teacher] as $u) {
     expectAcademy(apply_filters('logout_redirect', admin_url(), '', $u) === home_url('/'), 'academy logout');
 }

@@ -1,4 +1,4 @@
-# Olama Login 1.1.0-beta.2
+# Olama Login 1.1.0-beta.3
 
 For the prototype, open **Olama Tools → Olama Login → Overview**, review the detected roles and destinations, check the confirmation and select **Enable academy login**. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for compatibility checks and rollback.
 

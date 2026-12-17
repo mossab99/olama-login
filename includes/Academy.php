@@ -7,12 +7,13 @@ final class Academy {
     public static function destinations() {
         return [
             'teacher' => admin_url('admin.php?page=olama-dashboard'),
+            'employee' => admin_url('admin.php?page=olama-dashboard'),
             'family'  => home_url('/family/'),
         ];
     }
 
     public static function roleMap() {
-        $map = ['teacher' => [], 'family' => []];
+        $map = ['teacher' => [], 'employee' => [], 'family' => []];
         foreach (wp_roles()->roles as $slug => $role) {
             foreach (array_keys($map) as $type) {
                 if (in_array($slug, [$type, 'olama_' . $type], true)
@@ -31,14 +32,23 @@ final class Academy {
         );
     }
 
+    public static function staff($user) {
+        if (!config('academy') || !($user instanceof \WP_User)
+            || user_can($user, 'manage_options') || !user_can($user, 'olama_hub_access')) return false;
+        // Preserve Teacher priority for accounts with both Teacher and Family roles.
+        if (self::matches($user, 'teacher')) return true;
+        if (self::matches($user, 'family')) return false;
+        $identity = function_exists('olama_users_get_identity') ? olama_users_get_identity($user->ID) : null;
+        $type = $identity['identity_type'] ?? get_user_meta($user->ID, 'olama_identity_type', true);
+        if ($type) return $type === 'employee';
+        return self::matches($user, 'employee');
+    }
+
     public static function login($user) {
         if (!config('academy')) return '';
-        foreach (self::destinations() as $type => $url) {
-            if (!self::matches($user, $type)) continue;
-            if ($type === 'teacher' && !user_can($user, 'olama_hub_access')) continue;
-            if (Access::safe($url)) return $url;
-        }
-        return '';
+        $type = self::staff($user) ? 'employee' : (self::matches($user, 'family') ? 'family' : '');
+        $url = self::destinations()[$type] ?? '';
+        return Access::safe($url) ? $url : '';
     }
 
     public static function logout($url, $requested, $user) {
@@ -58,11 +68,11 @@ final class Academy {
         $map = self::roleMap();
         foreach (self::destinations() as $type => $url) {
             echo '<tr><th>' . esc_html(ucfirst($type)) . '</th><td>' .
-                esc_html(implode(', ', $map[$type]) ?: 'No matching role') . '</td><td>' .
+                esc_html(implode(', ', $map[$type]) ?: ($type === 'employee' ? 'Olama Users identity' : 'No matching role')) . '</td><td>' .
                 esc_html($url) . '</td><td>' . esc_html(home_url('/')) . '</td></tr>';
         }
         echo '</tbody></table></div>';
-        echo '<p>Teacher requires <code>olama_hub_access</code>. No permissions are granted automatically.</p>';
+        echo '<p>Teachers and other non-administrator staff with <code>olama_hub_access</code> go to the Olama Dashboard. Family accounts keep their portal. No permissions are granted automatically.</p>';
         if (!url_to_postid(home_url('/family/'))) {
             echo '<p><strong>Check the Family URL.</strong> WordPress could not resolve /family/ to a post or page.</p>';
         }

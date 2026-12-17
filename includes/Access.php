@@ -338,6 +338,10 @@ final class Access
                 $allowed = $allowed || $matches;
             }
         }
+        // Some login forms pass the site root as a default redirect.
+        if (!$reserved && in_array($requested, ['/', home_url(), home_url('/')], true) && ($academy = Academy::login($u))) {
+            $requested = '';
+        }
         if ($requested && (!$reserved || $allowed)) {
             return $requested;
         }
@@ -347,7 +351,7 @@ final class Access
         if ($reserved) {
             return home_url('/');
         }
-        $academy = Academy::login($u);
+        $academy ??= Academy::login($u);
         if ($academy) {
             return $academy;
         }

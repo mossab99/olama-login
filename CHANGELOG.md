@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-beta.3
+
+- Send families to the family portal and authorized staff to the Olama Dashboard even when the login form requests the homepage. Preserve specific deep links and custom rules.
+
 ## 1.1.0-beta.2 · 2026-12-17
 
 - Enable the branded WordPress login and Teacher and Family routes in one action.
