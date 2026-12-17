@@ -1,5 +1,15 @@
 # Test report
 
+## 1.2.0-beta.1 release checks
+
+Tested using PHP 8.4.12 with an isolated loopback WordPress and MySQL fixture. Login suites passed 16 unit, 39 protection, 44 integration and 57 academy assertions, one eight-worker concurrency scenario and one listener handoff test. Monitor passed 101 isolated integration checks plus its timing summary test. The disposable monitor test copy used the isolated MySQL port and a dedicated test database name.
+
+Chrome verified the login flow layout, RTL, keyboard focus and recovery screens. Console tests submitted settings, checked mode preservation, verified shortcut, normal and import stage guards, restored exported configuration, and rendered every tab at 1280, 768, 390 and 320 px in both languages. Tests use synthetic identities. Run tests/console.cjs only with an isolated live fixture, OLAMA_LAB set to its loopback URL and the disposable WordPress root as argument. It resets the synthetic lab administrator credential. Browser dependencies are Playwright Core and Chrome.
+
+Not verified for this release: production data and traffic, real carrier or CDN proxy arrangements, provider MFA challenges, real email delivery, every Members extension, manual screen reader behavior and real-device zoom. Earlier test records below belong to previous releases.
+
+## Earlier runs
+
 All tests ran against synthetic fixtures on a separate loopback database or stand-alone stubs. The original WordPress database, files under core, active site plugins and academy accounts were not test targets.
 
 ## Executed

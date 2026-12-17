@@ -1,8 +1,6 @@
-# Olama Login 1.1.0-beta.4
+# Olama Login 1.2.0-beta.1
 
-Live login accepts Arabic and Persian family digits. Under **Access & Security → School network**, enter school internet exit addresses before enabling optional network holds. The default is to alert after 40 distinct failed accounts per IP in a fixed five-minute window. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for emergency recovery and shared-network behavior.
-
-For the prototype, open **Olama Tools → Olama Login → Overview**, review the detected roles and destinations, check the confirmation and select **Enable academy login**. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for compatibility checks and rollback.
+Open **Olama Tools → Login & Access**. The new console includes network policies, exam restrictions, role destinations, sign-in design, session controls and a Members audit. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) before enabling restrictions. Existing live settings remain in place.
 
 Arabic-first and English WordPress sign-in for أكاديمية علماء المستقبل · Future Scientists Academy. The plugin adds native login branding, account orchestration, Two-Factor policy, session controls and authentication diagnostics. Initial mode is **observe**. This is a staging candidate. Production acceptance is outstanding.
 
@@ -21,4 +19,4 @@ Run php tests/unit.php without WordPress. All other fixtures require an isolated
 - [Test report and compatibility matrix](docs/TEST-REPORT.md)
 - [Migration](docs/MIGRATION.md), [rollback](docs/ROLLBACK.md) and [deployment checklist](docs/DEPLOYMENT.md)
 
-The academy logo is from the local WordPress media library. Retain academy branding only where authorized. The telescope SVG is original. No external font or script is required by this plugin.
+The academy logo is from the local WordPress media library. Retain academy branding only where authorized. Telescope artwork and local IBM Plex Sans Arabic subsets are from the supplied design. See assets/OFL.txt. No external font or script is required by this plugin.

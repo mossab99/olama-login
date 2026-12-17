@@ -39,7 +39,14 @@ final class Reports
     }
     static function coverage($page = 1)
     {
-        return self::scan($page)[1];
+        // Reporting only. Never use this aggregate for policy or enrollment decisions.
+        $key='coverage:'.md5(serialize([get_current_blog_id(),$page,config('roles'),Access::provider(),
+            wp_roles()->roles,wp_cache_get_last_changed('users'),get_option('olama_users_role_capability_grants',[])]));
+        $cached=wp_cache_get($key,'olama_login');
+        if (is_array($cached)) return $cached;
+        $coverage=self::scan($page)[1];
+        wp_cache_set($key,$coverage,'olama_login',45);
+        return $coverage;
     }
     static function percentile($values, $p)
     {

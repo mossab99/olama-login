@@ -63,7 +63,7 @@ final class Admin
         'pages' => ['private_blog','private_feed','private_rest_api'],
         'roles' => ['destinations','single','routes','logout'],
         'rollout' => ['mode'],
-        'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
+        'settings' => ['days', 'profile', 'exam', 'bridge'],
     ];
     const CHECKS = ['hold_source', 'mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge',
         'private_blog', 'private_feed', 'private_rest_api'];
@@ -164,9 +164,17 @@ final class Admin
         }
         $out = self::clean($input, $raw ? array_keys(DEFAULTS) : self::GROUPS[$section]);
         if (!self::stageAllowed(config('mode'),$out['mode'])) wp_die('Preview the sign-in page before going live.');
+        if ($section==='networks' && !$raw) {
+            $out['policies']+=array_diff_key(config('policies'),wp_roles()->roles);
+        }
+        if ($section==='roles' && !$raw) {
+            $out['destinations']+=array_diff_key(config('destinations'),wp_roles()->roles);
+            $out['single']=implode(',',array_unique(array_filter(array_merge(explode(',',$out['single']),array_diff(Access::list('single'),array_keys(wp_roles()->roles))))));
+        }
+        if ($out['policies'] !== config('policies') && !field('confirm_network')) wp_die('Confirm the network changes first.');
         if ($out['policies']) {
             Networks::clean($out['policies'],$out['school_ips']);
-            if ($out['policies'] !== config('policies') && !field('confirm_network')) wp_die('Confirm the network changes first.');
+
         }
         if (config('bridge') && !$out['bridge'] && !function_exists('members_plugin')) {
             wp_die('Reactivate Members before removing protection for restricted content.');

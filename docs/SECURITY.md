@@ -1,5 +1,9 @@
 # Security and recovery
 
+## 1.2 controls
+
+The five-minute observation window is independent of optional 5–60 minute holds starting at the threshold. Public remaining attempts use the standard limit. Sensitive checks can block earlier. Only trust proxies that overwrite the forwarded client header. Allowlisted school addresses are exempt from IP holds, not individual authentication or role rules.
+
 Keep the site behind HTTPS, verify WordPress sees HTTPS at the origin, and exclude wp-login.php, reset and shortcode pages from edge and server caches. Do not trust blanket forwarded headers. Only direct peers explicitly listed as individual validated proxy IPs may supply CF-Connecting-IP. Maintain that allowlist outside releases and block public origin access independently. CIDR syntax is unsupported. Native WordPress owns secure-cookie decisions. Login POSTs reject a conflicting Origin or cross-site fetch metadata. Older clients without both headers remain compatible. Administrative actions require capabilities and nonces.
 
 The login form and recovery rendering hide account existence. WordPress still has timing differences between unknown users and expensive password checks. Apply edge controls and monitor enumeration. [Native password recovery](https://developer.wordpress.org/reference/functions/retrieve_password/) retains key verification, expiration, single use and delivery. Suppress query strings in web server, proxy and analytics logs. Do not enable production SAVEQUERIES for this plugin.

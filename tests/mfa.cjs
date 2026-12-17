@@ -60,12 +60,12 @@ echo json_encode([$p,$codes[0]]);`;
         });
         assert.equal(forbidden.status(), 403);
         for (const type of ['redacted', 'investigation']) {
-          const nonce = await p.locator('.ol-admin form[method=get] [name=_wpnonce]').inputValue();
+          const nonce = await p.locator('.ola form:has(input[value=ol_export]) [name=_wpnonce]').inputValue();
           const response = await p.request.get(base + '/wp-admin/admin-post.php', {
             params: { action: 'ol_export', type, period: '1h', _wpnonce: nonce },
           });
           const data = await response.json();
-          assert.equal(data.version, '1.1.0-beta.4');
+          assert.equal(data.version, '1.2.0-beta.1');
           assert.equal('records' in data, type === 'investigation');
           assert(!JSON.stringify(data).includes(pwd));
         }

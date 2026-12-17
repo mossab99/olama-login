@@ -1,5 +1,9 @@
 # Deployment and acceptance gate
 
+## 1.2 staging
+
+Back up both plugins, database and configuration. Test the feature branches on a staging copy using synthetic users and an independent administrator session. Check the current live baseline or move a fresh install through Observe and Preview before Live. Verify inside and outside school, including existing sessions. Keep both GitHub workflows unchanged.
+
 ## Contabo deployment
 
 Use **Deploy Olama Login Plugin to Contabo** in GitHub Actions. It runs on pushes to main and manual dispatch. The separate **Verify and package Olama Login** workflow only tests and packages the plugin.

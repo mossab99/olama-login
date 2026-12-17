@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0-beta.1
+
+Bilingual console, native telescope sign-in, trusted CIDR ranges, optional timed holds, role-based network controls, Members review and sampled performance cohorts. Existing MFA remains unchanged.
+
 ## 1.1.0-beta.4
 
 - Normalize digit-only family identifiers for login, throttling and recovery. Preserve the submitted username on failed sign-in.

@@ -1,43 +1,39 @@
 # Administrator guide
 
-## Shared school networks
+## Login & Access
 
-Open **Olama Tools → Olama Login → Access & Security → School network**. Enter each public internet exit IP used by the school, including backup connections and IPv6 addresses. Use exact comma-separated addresses. A changing IP or IPv6 range cannot be covered by one address. Confirm the server sees the expected client address. Never add school IPs to the proxy list just to exempt them.
+Open Olama Tools → Login & Access or Settings → Login & Access. The slug remains olama-login. Use the language button for Arabic or English. Viewing requires manage_options. Changes additionally require edit_users. Investigation requires list_users and session actions require edit_user on the target.
 
-Live mode with throttling enabled logs one alert per source per fixed five-minute window after 40 distinct failed identifiers by default. The optional IP pause affects new logins on unlisted networks until that window ends. Leave it off if the school addresses are uncertain. School addresses keep alerts, per-account and account/IP limits. Exam mode alone does not exempt a network. A valid sign-in for an unrelated account on a listed school network remains possible.
+- **Today** shows up to 1,000 recent observations within 24 hours, latest attempts and rollout. An existing live installation stays live. New installations must save Preview before Live. Going back is always possible. Enable academy login also enables fallback content rules.
+- **People & devices** searches accounts, filters by role and shows effective grants, role conflicts, simulated default routes and session actions. Release account hold rotates the account counters. It cannot release an IP hold. Only other sessions can be ended in bulk for the current administrator.
+- **Roles & access** assigns local destinations and one-device policies. Specific local deep links are preferred when authorized. Ordered advanced rules precede the first matching destination, then academy defaults. Use role=/path or cap:capability=/path. One-device limits pause during exam mode. Manage role definitions and feature grants in Olama Users.
+- **Network access** accepts exact IPv4/IPv6 addresses and canonical CIDR network bases. List all school exit addresses including backups. Trusted proxies are separate. Only list direct peers that overwrite CF-Connecting-IP reliably. Never list an entire shared provider without verifying your routing.
+- **Page permissions** lists direct restrictions and possible conditional content. Follow item links to edit restrictions. Members remains authoritative while active. Keep its data and Restrict User Access. Test guests, allowed roles and unrelated roles before retiring Members. The inventory cannot guarantee compatibility with add-ons, dynamic blocks, caches, custom APIs or direct file links.
+- **Login design** offers a local logo, color contrast feedback, bilingual copy, optional telephone and WhatsApp contacts in international format, and a compact live preview. Save to open the full preview. The public form uses native WordPress authentication. Use a private browser for actual sign-in.
+- **Protection** sets failed attempt thresholds and optional network pauses. School IPs keep individual account limits and network alerts. External source holds are opt-in. Retain the existing MFA provider and policy.
+- **Advanced** shows timing, coverage, integrations, export and import, retention, exam mode and fallback protection. Keep configuration exports private. Configuration imports replace settings after validation.
 
-## Emergency layout
+## Network restrictions
 
-Set `define('OLAMA_LOGIN_NATIVE', true);` in wp-config.php before WordPress loads. Visit wp-login.php directly. This suppresses the Olama login styling while retaining authentication, account restrictions, rate limits and existing MFA requirements. Remove the definition to restore branding. Other plugins may still customize the form.
+Every role starts unrestricted. Choose school only, school during exams, custom addresses, or disabled. A user must satisfy every applicable network rule. Administrators and multisite super administrators retain a recovery path. Live policy applies to password sign-in, new cookies and subsequent WordPress user resolution. A blocked cookie is not destroyed and can work again on a permitted network. Exam restrictions follow the exam switch or the server-side exam filter. Avoid changing rules during a sitting. Cached public content and external services need separate controls.
 
-## Academy prototype
+## Emergency layout and rollback
 
-On a test copy, back up the database, keep an administrator session open and review the detected roles on Overview. Confirm the checkbox and click **Enable academy login** once. This selects live mode, academy redirects and Members fallback together. It leaves other plugins active and preserves existing MFA settings.
-
-Test with LoginPress and LoginWP inactive on the copy. Check sign-in, lost password, reset and logout in a separate browser. Teachers with `olama_hub_access` should reach the Olama Dashboard and families should reach `/family/`. Both default to the home page after logout. Explicit local destinations and configured login rules can take priority. Confirm both pages actually open with the intended permissions.
-
-Members retains control while active. With Members inactive, inspect **Access & Security** and compare restricted pages as a guest, allowed user and unrelated user. Test blocks, shortcodes, feeds, REST responses and any cached pages. The fallback reads existing Members options and role metadata. Keep that data. Use Olama Users for role and capability management. Direct file URLs, custom endpoints, other plugins' access rules and every Members add-on are outside this prototype's coverage. Keep Restrict User Access and any required MFA provider in place.
-
-For rollback, reactivate Members before disabling the fallback or Olama Login. Restore any extra privacy restrictions in Members first. Returning to observe mode leaves the fallback enabled independently. Restore LoginPress and LoginWP and verify sign-in again.
-
-Open Olama Tools → Olama Login, or Settings → Olama Login if the hub is unavailable. Viewing requires manage_options. Changes additionally require edit_users. Investigation requires list_users and revocation requires edit_user for the subject. All administrative forms use nonces. The five sections are English. The public experience defaults to Arabic and supports English.
-
-- **Overview** shows the most recent 1,000 observations in 24 hours, including missing coverage, confirmed successes, failures, rates, holds, p95 and overlap. No successes means verification is needed. Inspect both security events and latency before changing policy.
-- **Experience** controls the logo, copy, contrast, art and ordered routes. Preview is a disabled administrator form. Validate the real provider interface on staging. [olama_login] on a singular page sends signed-out visitors to the native branded flow and shows logout when signed in. Use the standard WordPress lost-password URL. Add ol_native=1 to wp-login.php for the core layout under the same access checks.
-- **Access & Security** lists up to 100 matching accounts per page. Overview counts all matches across the site. The selected role list adds to built-in sensitive capabilities. Confirm revocations deliberately during an exam.
-- **Performance** shows measured stages, hourly latency, CPU, memory, queries and exam subsets. A missing SQL timer is normal with query logging disabled.
-- **Settings** controls migration and retention. Download redacted summaries for technical review. Restricted exports include event-level account IDs. Keep configuration exports private because they contain routes and trusted proxies. Review every field before importing a complete configuration. Diagnostics support 1h, 24h, 7d, 30d and inclusive local custom dates. Event pages contain at most 1,000 rows. Read coverage.more and increment the event page. User pagination is independent. Results can shift as new rows arrive. Retention bounds available history.
+Set `define('OLAMA_LOGIN_NATIVE', true);` in wp-config.php before WordPress loads. This restores the core appearance while keeping live account checks. Remove it to restore Olama branding. Reactivate Members before disabling the fallback or deactivating Olama Login.
 
 ## Configuration reference
 
 | Key | Initial value and meaning |
 |---|---|
+| policies, destinations | Empty maps. Rules are keyed by role slug. |
+| hold_minutes | 0 for fixed windows, or 5–60 minutes from threshold. |
+| call, whatsapp | Empty. International numbers starting with +. |
 | mode | observe. Other choices are preview and live. Only live changes login behavior. |
 | profile | 1. Disable timing while keeping essential observations and security events. |
 | days | 7. Range 1 through 30. |
 | limit | 1. Enforced in live mode. |
 | account, privileged, network | 8, 5, 150 per five-minute window. Allowed 2 through 10000. |
-| proxy | Empty. Exact comma-separated direct peer addresses only. |
+| proxy | Empty. Trusted direct peers or CIDR ranges. |
 | school_ips, distinct, hold_source | Empty, 40, off. School network exceptions, distinct failure threshold and optional network pause. |
 | mfa, roles | 0 and empty. Required sensitive accounts plus optional comma-separated role slugs when enabled. Optional provider enrollment otherwise remains honored. |
 | single | Empty. Comma-separated roles whose other sessions are destroyed after successful sign-in outside exam mode. |

@@ -1,5 +1,9 @@
 # Integration contract · v1
 
+## 1.2 event contract
+
+The optional performance listener receives network_class (school, external or unknown) and start_ms with timing samples. No raw IP is added. Configuration, session changes and individual holds use INFO. Distinct account bursts and successful login after repeated failures use HIGH. Policy changes use WARNING.
+
 Each action receives one PHP associative array. Listeners run synchronously and must not throw, send external requests or enrich the payload with form input. Request IDs are random UUIDs for one request. MFA challenge and completion are separate requests. Correlate only authorized account IDs and bounded timestamps across requests.
 
 | Action | Fields or behavior |

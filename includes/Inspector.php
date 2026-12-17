@@ -16,7 +16,8 @@ final class Inspector {
             if (!in_array($key,$u->roles,true) && user_can($u,$key)) $caps[]=$key;
         }
         $conflicts=self::conflicts($u);
-        $dest=Access::route(admin_url(),'', $u);
+        $fallback=user_can($u,'edit_posts') || user_can($u,'manage_options') ? admin_url() : home_url('/');
+        $dest=Access::route($fallback,'', $u);
         echo '<div class="ola-line">'.$t('محاكاة الدخول دون رابط مباشر','Simulated sign-in without a deep link').'<bdi>'.esc_html($dest).'</bdi></div>';
         echo '<p>'.$t('سياسة الشبكة لعنوانك الحالي','Network policy from your address').' · '.
             (Networks::allowed($u)?$t('مسموح','Allowed'):$t('محظور','Blocked')).'</p>';

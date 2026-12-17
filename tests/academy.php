@@ -104,5 +104,13 @@ expectAcademy(!user_can(new WP_User($teacher->ID), 'fixture_permission'), 'expli
 get_role('teacher')->remove_cap('fixture_permission');
 get_role('olama_family')->remove_cap('fixture_permission');
 $teacher->remove_role('olama_family');
+$cfg=get_option('ol_login');
+foreach (wp_roles()->get_names() as $slug=>$label) {
+    $simulated=clone $other;
+    $simulated->roles=[$slug];
+    update_option('ol_login',array_replace($cfg,['routes'=>'','destinations'=>[$slug=>'/fixture/']]));
+    expectAcademy(Access::route(admin_url(),'https://example.invalid/',$simulated)==='/fixture/', 'role route '.$slug);
+}
+update_option('ol_login',$cfg);
 wp_delete_post($child, true);
 wp_delete_post($id, true);

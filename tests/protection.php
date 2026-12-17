@@ -20,8 +20,16 @@ add_action('olama_login_security_event', function ($event) use (&$events) {
     $events[] = $event['event'];
 });
 try {
+    ensureProtection(Admin::clean(['days'=>7],Admin::GROUPS['settings'])['mode']==='live','advanced saves preserve live');
     ensureProtection(!Admin::stageAllowed('observe','live') && Admin::stageAllowed('preview','live') && Admin::stageAllowed('live','observe'),'rollout transitions');
     $wpdb->query("DELETE FROM $limits");
+    $legacy=['mode'=>'live','academy'=>1,'bridge'=>1,'routes'=>"teacher=/saved/",'account'=>6,'lang'=>'en'];
+    update_option('ol_login',$legacy);
+    $merged=Admin::clean([],[]);
+    ensureProtection(!array_diff_assoc($legacy,array_intersect_key($merged,$legacy)) && $merged['policies']===[] && $merged['destinations']===[],'legacy keys and optional defaults');
+    ensureProtection(get_option('ol_login')===$legacy,'no upgrade mutation');
+    update_option('ol_login',$original);
+    ensureProtection(get_option('ol_login')===$original,'restore option snapshot');
     $settings = ['mode'=>'live', 'account'=>3, 'network'=>4, 'distinct'=>4, 'hold_source'=>1,
         'school_ips'=>'192.0.2.41', 'exam'=>1];
     update_option('ol_login', $settings);

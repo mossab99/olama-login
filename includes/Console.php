@@ -53,7 +53,7 @@ final class Console {
     static function today() {
         global $wpdb;
         $t=[self::class,'t'];
-        $r=Reports::build();
+        $r=Reports::build(false,false);
         $h=$r['health'];
         $stages=['observe'=>$t('مراقبة','Observe'),'preview'=>$t('معاينة','Preview'),'live'=>$t('مباشر','Live')];
         echo '<div class="ola-banner"><span class="dashicons dashicons-shield-alt"></span><div><b>'.$t('وضع تسجيل الدخول','Sign-in mode').' · '.$stages[config('mode')].'</b><br>'.
@@ -173,6 +173,11 @@ final class Console {
         if ($s==='pages') echo '<h2>'.$t('خصوصية الموقع عند تولي أولاما إدارة المحتوى','Site privacy when Olama manages content').'</h2>';
         foreach (Admin::GROUPS[$s] as $k) {
             if ($k==='mode'||$k==='single') continue;
+            if (in_array($k,['mfa','roles'],true) && !Access::provider()) {
+                echo '<input type="hidden" name="'.$k.'" value="'.esc_attr(config($k)).'">';
+                if ($k==='mfa') echo '<p>'.$t('موفر التحقق بخطوتين غير متاح. تبقى السياسة الحالية محفوظة.','Two-Factor unavailable. Existing policy retained.').'</p>';
+                continue;
+            }
             if ($k==='destinations'||$k==='policies') {
                 $net=$k==='policies';
                 foreach(wp_roles()->get_names() as $key=>$title) {
@@ -203,28 +208,40 @@ final class Console {
             echo '</label>';
             if ($k==='color') echo '<output id="ola-ratio"></output>';
         }
-        if ($s==='roles') echo '</details>';
+        if ($s==='roles') {
+            echo '</details>';
+            if (config('academy')) {
+                echo '<h2>'.$t('المسارات التلقائية','Automatic destinations').'</h2>';
+                foreach (Academy::destinations() as $type=>$url) {
+                    $names=['employee'=>'الموظف','teacher'=>'المعلم','family'=>'العائلة'];
+                    echo '<div class="ola-line">'.$t($names[$type],ucfirst($type)).'<bdi>'.esc_html($url).'</bdi></div>';
+                }
+                echo '<p>'.$t('تتطلب لوحة الموظف صلاحية','Employee dashboard requires').' <code>olama_hub_access</code></p>';
+            }
+        }
         if ($s==='experience') {
             $logo=wp_get_attachment_image_url(config('logo'),'medium')?:plugins_url('assets/academy.png',FILE);
             echo '</div><aside class="ola-preview"><img alt="" src="'.esc_url($logo).'"><h2></h2><p>'.$t('اسم المستخدم أو رقم العائلة','Username or family number').'</p><div></div><p>'.$t('كلمة المرور','Password').'</p><div></div><b>'.$t('تسجيل الدخول','Sign in').'</b><small></small></aside></div>';
             if (config('mode')!=='observe') echo '<a class="ola-link" href="'.esc_url(admin_url('admin-post.php?action=ol_preview')).'" target="_blank" rel="noopener">'.$t('معاينة كاملة للمحفوظ','Full saved preview').'</a>';
         }
         if ($s==='settings') echo '<label class="ola-field"> '.$t('استيراد الإعدادات الكاملة','Import full configuration').' JSON<textarea name="configuration" dir="ltr"></textarea></label><label><input name="confirm_network" type="checkbox" value="1">'.$t('تأكيد السياسات المستوردة','Confirm imported network policies').'</label>';
-        if (in_array($s,['settings','access'])) echo '<label class="ola-field"><input type="checkbox" name="confirm" value="1">'.$t('تحققت من التسجيل والاسترداد قبل فرض التحقق بخطوتين','I verified enrollment, challenge and offline recovery before enforcing MFA').'</label>';
+        if (Access::provider() && in_array($s,['settings','access'])) echo '<label class="ola-field"><input type="checkbox" name="confirm" value="1">'.$t('تحققت من التسجيل والاسترداد قبل فرض التحقق بخطوتين','I verified enrollment, challenge and offline recovery before enforcing MFA').'</label>';
         self::finish();
     }
     static function advanced() {
         $t=[self::class,'t'];
         $r=Reports::build(false,false);
+        $coverage=Reports::coverage();
+        echo '<section><h2>'.$t('حسابات محمية','Protected accounts').'</h2><div class="ola-line">'.$t('التحقق بخطوتين','MFA enrollment').'<b dir="ltr">'.(int)$coverage['enrolled'].' / '.(int)$coverage['protected_candidates'].'</b></div></section>';
         echo '<section><h2>'.$t('الأداء والتكامل','Performance and integrations').'</h2>';
         foreach (['p50'=>$t('الزمن المعتاد','Typical time'),'p95'=>$t('أبطأ ٥٪ تبدأ من','Slowest 5% start at')] as $k=>$label)
             echo '<div class="ola-line">'.$label.'<b>'.esc_html($r['duration_ms'][$k]??'—').' ms</b></div>';
         foreach(['users'=>'Olama Users','metrics_listener'=>'Performance Monitor','members_active'=>'Members','provider'=>'Two-Factor','exam'=>'Exam Engine'] as $k=>$title)
             echo '<div class="ola-line">'.$title.'<span>'.($r['integrations'][$k]?$t('متصل','Connected'):$t('غير متصل','Inactive')).'</span></div>';
-        echo '<form class="ola-line" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="ol_export">';
+        echo '<form method="get" class="ola-line" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="ol_export">';
         wp_nonce_field('ol_export');
         echo '<select name="type" aria-label="JSON">';
         self::options(['redacted'=>$t('تقرير منقح','Redacted report'),'configuration'=>$t('الإعدادات','Configuration'),'investigation'=>$t('التحقيق','Investigation')],'redacted');
-        echo '</select><select name="period" aria-label="'.$t('المدة','Period').'"><option>24h</option><option>1h</option><option>7d</option></select><button class="ola-link">'.$t('تنزيل','Download').' JSON</button></form></section>';
+        echo '</select><select name="period" aria-label="'.$t('المدة','Period').'"><option>24h</option><option>1h</option><option>7d</option><option>30d</option><option value="custom">'.$t('مخصص','Custom').'</option></select><label>'.$t('من','From').'<input type="date" name="from"></label><label>'.$t('إلى','To').'<input type="date" name="to"></label><label>'.$t('صفحة الأحداث','Event page').'<input type="number" name="batch" value="1" min="1"></label><button class="ola-link">'.$t('تنزيل','Download').' JSON</button></form></section>';
     }
 }
