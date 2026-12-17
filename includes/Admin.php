@@ -66,7 +66,7 @@ final class Admin
             'routes',
             'logout',
         ],
-        'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'school_ips', 'distinct', 'hold_source', 'single', 'roles', 'mfa',
+        'access' => ['limit', 'hold_minutes', 'account', 'privileged', 'network', 'proxy', 'school_ips', 'distinct', 'hold_source', 'single', 'roles', 'mfa',
             'private_blog', 'private_feed', 'private_rest_api'],
         'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
     ];
@@ -91,6 +91,7 @@ final class Admin
         'limit' => 'Throttle failures',
         'account' => 'Failures per account and source',
         'privileged' => 'Sensitive account threshold',
+        'hold_minutes' => 'Hold minutes (0 for fixed window, 5–60 from trigger)',
         'network' => 'Failures before stricter checks on repeated attempts from the same IP',
         'school_ips' => 'School public IP addresses (comma separated, exact addresses only)',
         'distinct' => 'Different failed accounts per IP in five minutes before an alert',
@@ -124,12 +125,8 @@ final class Admin
     }
     private static function schoolAddresses($value)
     {
-        $ips = [];
-        foreach (array_filter(array_map('trim', explode(',', $value)), 'strlen') as $ip) {
-            if (!filter_var($ip, FILTER_VALIDATE_IP)) wp_die('Invalid school IP address. Enter exact addresses separated by commas.');
-            $ips[] = inet_ntop(inet_pton($ip));
-        }
-        return implode(',', array_unique($ips));
+        try { return implode(',', Networks::parse($value)); }
+        catch (\InvalidArgumentException $e) { wp_die(esc_html($e->getMessage())); }
     }
     static function clean($input, $keys)
     {
@@ -145,16 +142,11 @@ final class Admin
                 'lang' => $v === 'en' ? 'en' : 'ar',
                 'color' => sanitize_hex_color($v) ?: DEFAULTS['color'],
                 'logo' => absint($v),
+                'hold_minutes' => (int)$v > 0 ? min(60,max(5,(int)$v)) : 0,
                 'days' => min(30, max(1, (int) $v)),
                 'privileged', 'network', 'account', 'distinct' => min(10000, max(2, (int) $v)),
                 'school_ips' => self::schoolAddresses($v),
-                'proxy' => implode(
-                    ',',
-                    array_filter(
-                        array_map('trim', explode(',', $v)),
-                        fn($ip) => filter_var($ip, FILTER_VALIDATE_IP),
-                    ),
-                ),
+                'proxy' => self::schoolAddresses($v),
                 'roles', 'single' => implode(',', array_filter(array_map('sanitize_key', explode(',', $v)))),
                 'routes' => sanitize_textarea_field($v),
                 'logout' => Access::safe($v) ? $v : '',
@@ -180,7 +172,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }

@@ -21,6 +21,7 @@ const DEFAULTS = [
     'limit' => 1,
     'account' => 8,
     'network' => 150,
+    'hold_minutes' => 0,
     'distinct' => 40,
     'hold_source' => 0,
     'school_ips' => '',
@@ -126,6 +127,7 @@ add_action(
             install();
         }
         require_once __DIR__ . '/includes/Telemetry.php';
+        require_once __DIR__ . '/includes/Networks.php';
         require_once __DIR__ . '/includes/Access.php';
         require_once __DIR__ . '/includes/Academy.php';
         if (is_admin() || config('bridge')) {

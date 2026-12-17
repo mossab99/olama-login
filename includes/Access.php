@@ -109,7 +109,7 @@ final class Access
     {
         $remote = $_SERVER['REMOTE_ADDR'] ?? '';
         $forward = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
-        if (in_array($remote, self::list('proxy'), true) && filter_var($forward, FILTER_VALIDATE_IP)) {
+        if (Networks::contains($remote, config('proxy')) && filter_var($forward, FILTER_VALIDATE_IP)) {
             return $forward;
         }
         return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : 'unknown';
@@ -125,10 +125,26 @@ final class Access
         }
         return $u;
     }
+    private static array $holds = [];
+    private static int $remaining = -1;
+    public static function release($id) {
+        return update_user_meta($id, '_ol_limit_epoch', wp_generate_uuid4());
+    }
+    private static function startHold($i) {
+        global $wpdb;
+        if (empty(self::$holds[$i])) return;
+        $now = time();
+        $until = $now + 60 * config('hold_minutes');
+        $sql = 'INSERT INTO '.table('limits').' (bucket,until_ts,hits) VALUES (%s,%d,1)
+                ON DUPLICATE KEY UPDATE until_ts=IF(until_ts <= %d,%d,until_ts)';
+        if (false === $wpdb->query($wpdb->prepare($sql,self::$holds[$i],$until,$now,$until))) Telemetry::security('counter_error');
+    }
     static function limit($name, $purpose = 'login')
     {
         global $wpdb;
         self::$showHold = false;
+        self::$remaining = -1;
+        self::$holds = [];
         self::$keys = self::$hits = [];
         $name = self::digits($name);
         self::$subject = self::subject($name);
@@ -137,9 +153,10 @@ final class Access
             return null;
         }
         $account = self::$subject ? 'id' . self::$subject->ID : 'name' . strtolower($name);
+        if (self::$subject && ($epoch = get_user_meta(self::$subject->ID,'_ol_limit_epoch',true))) $account .= ':' . $epoch;
         $ip = self::ip();
         if ($ip !== 'unknown') $ip = inet_ntop(inet_pton($ip));
-        self::$school = $ip === 'unknown' || in_array($ip, self::list('school_ips'), true);
+        self::$school = $ip === 'unknown' || Networks::contains($ip, config('school_ips'));
         $window = intdiv(time(), 300);
         self::$expiry = ($window + 1) * 300;
         self::$keys = array_map(fn($s) => hash_hmac('sha256', "$purpose|$window|$s", wp_salt()), [
@@ -149,10 +166,16 @@ final class Access
             'distinct|' . $ip,
             'public|' . strtolower($name) . '|' . $ip,
         ]);
+        if (config('hold_minutes') && $purpose === 'login') {
+            self::$holds = array_map(fn($v)=>hash_hmac('sha256',"hold|$v",wp_salt()), [
+                $account, "$account|$ip", "source|$ip", "public|".strtolower($name)."|$ip"
+            ]);
+        }
+        $all = array_merge(self::$keys,self::$holds);
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT bucket,hits FROM ' . table('limits') . ' WHERE bucket IN (%s,%s,%s,%s,%s)',
-                ...self::$keys,
+                'SELECT bucket,hits,until_ts FROM ' . table('limits') . ' WHERE bucket IN (' . implode(',',array_fill(0,count($all),'%s')) . ')',
+                ...$all,
             ),
             OBJECT_K,
         );
@@ -162,15 +185,24 @@ final class Access
         self::$hits = array_map(fn($k) => (int) ($rows[$k]->hits ?? 0), self::$keys);
         [$a, $n, $pair, $distinct, $public] = self::$hits;
         $source = $purpose === 'login' && !self::$school && config('hold_source') && $distinct >= config('distinct');
+        $until = 0;
+        foreach (self::$holds as $index=>$key) {
+            if ($index === 3 || ($index === 2 && (self::$school || !config('hold_source')))) continue;
+            $end = (int)($rows[$key]->until_ts ?? 0);
+            if ($end <= time()) continue;
+            if ($index === 2) $source = true;
+            $until = max($until,$end);
+        }
         $base = self::privileged(self::$subject) ? config('privileged') : config('account');
         if (
-            $source || $a >= 3 * $base ||
+            $until || $source || $a >= 3 * $base ||
             $pair >= $base ||
             (!self::$school && $n >= config('network') && $pair >= 2) ||
             ($a >= $base && $pair >= max(2, $base - intdiv($a, 2)))
         ) {
             // Do not disclose privileged thresholds, account aliases or failures from another IP.
-            self::$showHold = $source || $public >= config('account');
+            if ($until) self::$expiry = $until;
+            self::$showHold = $source || $public >= config('account') || (self::$holds && ($rows[self::$holds[3]]->until_ts ?? 0) > time());
             Telemetry::$data['throttled'] = true;
             do_action('olama_login_rate_limit_triggered', [
                 'uid' => Telemetry::$uid,
@@ -219,6 +251,7 @@ final class Access
         $count = $wpdb->get_var($wpdb->prepare("SELECT hits FROM $table WHERE bucket=%s", $key));
         if ((int) $count >= config('distinct') &&
             1 === $wpdb->query($wpdb->prepare($once, hash('sha256', 'alert|' . $key), self::$expiry))) {
+            if (!self::$school && config('hold_source')) self::startHold(2);
             Telemetry::security(self::$school ? 'shared_network_guessing' : 'cross_account_guessing');
         }
     }
@@ -229,6 +262,19 @@ final class Access
             return;
         }
         self::count();
+        if (self::$keys) {
+            global $wpdb;
+            $base = self::privileged(self::$subject) ? config('privileged') : config('account');
+            self::$remaining = config('account') - (self::$hits[4] + 1);
+            if (self::$holds) {
+                $actual = $wpdb->get_results($wpdb->prepare('SELECT bucket,hits FROM '.table('limits').' WHERE bucket IN (%s,%s,%s)',self::$keys[0],self::$keys[2],self::$keys[4]),OBJECT_K);
+                $a = (int)($actual[self::$keys[0]]->hits ?? 0);
+                $pair = (int)($actual[self::$keys[2]]->hits ?? 0);
+                if ($a >= 3*$base) self::startHold(0);
+                if ($pair >= $base || ($a >= $base && $pair >= max(2,$base-intdiv($a,2)))) self::startHold(1);
+                if (($actual[self::$keys[4]]->hits ?? 0) >= config('account')) self::startHold(3);
+            }
+        }
         if (
             (self::$hits[2] ?? -1) + 1 ===
             (self::privileged(self::$subject) ? config('privileged') : config('account'))
@@ -415,6 +461,9 @@ final class Access
     {
         $ar = (function_exists(__NAMESPACE__ . '\\language') ? language() : config('lang')) === 'ar';
         $seconds = self::holdSeconds();
+        if (!$seconds && self::$remaining > 0 && self::$remaining <= 2) {
+            return ($ar ? 'تعذر تسجيل الدخول. المحاولات المتبقية قبل الحد العام: ' : 'Sign-in failed. Attempts before the standard limit: ') . self::$remaining;
+        }
         if (!$seconds) return $ar ? 'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.' : 'Sign-in failed. Check your details and try again.';
         return ($ar ? 'تم إيقاف المحاولات مؤقتًا. أعد المحاولة بعد ' : 'Sign-in paused. Try again in ') .
             '<span id="ol-hold" dir="ltr" data-seconds="' . $seconds . '" data-ready="' .

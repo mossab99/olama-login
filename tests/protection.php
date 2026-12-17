@@ -84,6 +84,12 @@ try {
         ensureProtection($held === ($ip === '192.0.2.41' ? 0 : 141), '110 accounts, two failures per identifier, correct network policy');
         ensureProtection(count(array_intersect($events, ['shared_network_guessing','cross_account_guessing'])) === 1, 'one alert per network window');
     }
+    update_option('ol_login', array_replace($settings,['hold_minutes'=>10]));
+    $_SERVER['REMOTE_ADDR']='192.0.2.77';
+    for ($i=0;$i<3;$i++) { Access::limit('emp99'); Access::failed('emp99','incorrect_password'); }
+    ensureProtection(Access::limit('emp99') && Access::holdSeconds() > 590,'hold starts at threshold');
+    Access::release(get_user_by('login','emp99')->ID);
+    ensureProtection(!Access::limit('emp99'),'release individual hold');
     // Pad the disposable site's user list without generating hundreds of password hashes.
     for ($i=0; $i<101; $i++) {
         $login = 'padding_' . $i;

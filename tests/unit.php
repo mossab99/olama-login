@@ -12,6 +12,7 @@ function get_option( $key, $default = false ) {
 }
 require dirname( __DIR__ ) . '/olama-login.php';
 require dirname( __DIR__ ) . '/includes/Reports.php';
+require dirname( __DIR__ ) . '/includes/Networks.php';
 require dirname( __DIR__ ) . '/includes/Access.php';
 use Olama\Login\{Access, Reports};
 
@@ -37,3 +38,10 @@ $options['ol_login']['proxy'] = '192.0.2.1';
 check( '192.0.2.2' === Access::ip(), 'Trusted peer' );
 $_SERVER['HTTP_CF_CONNECTING_IP'] = 'invalid';
 check( '192.0.2.1' === Access::ip(), 'Malformed visitor address ignored' );
+
+check(Olama\Login\Networks::contains('2001:db8:1::1','2001:db8::/32'), 'IPv6 prefix');
+check(!Olama\Login\Networks::contains('192.0.2.128','192.0.2.0/25'), 'IPv4 adjacent subnet');
+check(!Olama\Login\Networks::contains('192.0.2.1','192.0.2.1/24'), 'reject noncanonical network');
+$options['ol_login']['proxy']='192.0.2.0/24';
+$_SERVER['HTTP_CF_CONNECTING_IP']='198.51.100.4';
+check(Access::ip()==='198.51.100.4','trusted subnet');
