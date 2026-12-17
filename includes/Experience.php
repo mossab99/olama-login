@@ -75,7 +75,8 @@ add_action('init', function () {
     }
 });
 add_action('login_init', function () {
-    if (!live() || isset($_GET['ol_native']) || isset($_REQUEST['interim-login'])) {
+    if (!live() || (defined('OLAMA_LOGIN_NATIVE') && OLAMA_LOGIN_NATIVE) ||
+        isset($_GET['ol_native']) || isset($_REQUEST['interim-login'])) {
         return;
     }
     nocache_headers();
@@ -153,10 +154,7 @@ add_action('login_init', function () {
                     'If eligible, you will receive an email.',
                 );
             }
-            return copy_text(
-                'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.',
-                'Sign-in failed. Check your details and try again.',
-            );
+            return Access::loginMessage();
         },
         PHP_INT_MAX,
     );

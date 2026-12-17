@@ -9,6 +9,15 @@ final class Access
     private static ?array $identity = null;
     private static bool $denied = false;
     private static ?\WP_Error $rejection = null;
+    private static int $expiry = 0;
+    private static bool $showHold = false;
+    private static bool $school = false;
+
+    static function digits(string $value): string
+    {
+        if (!preg_match('/\A[0-9٠-٩۰-۹]+\z/u', $value)) return $value;
+        return strtr($value, array_combine(preg_split('//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY), str_split('01234567890123456789')));
+    }
     static function exam()
     {
         $active = (bool) config('exam');
@@ -119,6 +128,9 @@ final class Access
     static function limit($name, $purpose = 'login')
     {
         global $wpdb;
+        self::$showHold = false;
+        self::$keys = self::$hits = [];
+        $name = self::digits($name);
         self::$subject = self::subject($name);
         Telemetry::$uid = self::$subject ? (int) self::$subject->ID : 0;
         if (!config('limit')) {
@@ -126,15 +138,20 @@ final class Access
         }
         $account = self::$subject ? 'id' . self::$subject->ID : 'name' . strtolower($name);
         $ip = self::ip();
+        if ($ip !== 'unknown') $ip = inet_ntop(inet_pton($ip));
+        self::$school = $ip === 'unknown' || in_array($ip, self::list('school_ips'), true);
         $window = intdiv(time(), 300);
+        self::$expiry = ($window + 1) * 300;
         self::$keys = array_map(fn($s) => hash_hmac('sha256', "$purpose|$window|$s", wp_salt()), [
             $account,
             'ip' . $ip,
             $account . '|' . $ip,
+            'distinct|' . $ip,
+            'public|' . strtolower($name) . '|' . $ip,
         ]);
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT bucket,hits FROM ' . table('limits') . ' WHERE bucket IN (%s,%s,%s)',
+                'SELECT bucket,hits FROM ' . table('limits') . ' WHERE bucket IN (%s,%s,%s,%s,%s)',
                 ...self::$keys,
             ),
             OBJECT_K,
@@ -143,14 +160,17 @@ final class Access
             return self::error('ol_storage');
         }
         self::$hits = array_map(fn($k) => (int) ($rows[$k]->hits ?? 0), self::$keys);
-        [$a, $n, $pair] = self::$hits;
+        [$a, $n, $pair, $distinct, $public] = self::$hits;
+        $source = $purpose === 'login' && !self::$school && config('hold_source') && $distinct >= config('distinct');
         $base = self::privileged(self::$subject) ? config('privileged') : config('account');
         if (
-            $a >= 3 * $base ||
+            $source || $a >= 3 * $base ||
             $pair >= $base ||
-            ($n >= config('network') && $pair >= 2) ||
+            (!self::$school && $n >= config('network') && $pair >= 2) ||
             ($a >= $base && $pair >= max(2, $base - intdiv($a, 2)))
         ) {
+            // Do not disclose privileged thresholds, account aliases or failures from another IP.
+            self::$showHold = $source || $public >= config('account');
             Telemetry::$data['throttled'] = true;
             do_action('olama_login_rate_limit_triggered', [
                 'uid' => Telemetry::$uid,
@@ -166,12 +186,12 @@ final class Access
         if (!config('limit') || !self::$keys) {
             return;
         }
-        $expiry = (intdiv(time(), 300) + 1) * 300;
+        $expiry = self::$expiry;
         $sql =
             'INSERT INTO ' .
             table('limits') .
             ' (bucket,until_ts,hits) VALUES (%s,%d,1),(%s,%d,1),(%s,%d,1) ON DUPLICATE KEY UPDATE hits=hits+1';
-        $keys = self::$keys;
+        $keys = array_slice(self::$keys, 0, 3);
         sort($keys);
         if (
             false ===
@@ -180,8 +200,31 @@ final class Access
             Telemetry::security('counter_error');
         }
     }
+    private static function trackFailure($code)
+    {
+        global $wpdb;
+        if (count(self::$keys) !== 5 || self::$expiry <= time()) return;
+        $table = table('limits');
+        $upsert = "INSERT INTO $table (bucket,until_ts,hits) VALUES (%s,%d,1) ON DUPLICATE KEY UPDATE hits=hits+1";
+        if (!self::$showHold) {
+            $wpdb->query($wpdb->prepare($upsert, self::$keys[4], self::$expiry));
+        }
+        if (!in_array($code, ['incorrect_password', 'invalid_username', 'invalid_email'], true)) return;
+        // The unique bucket key elects a single writer for each account/IP/window.
+        $once = "INSERT IGNORE INTO $table (bucket,until_ts,hits) VALUES (%s,%d,1)";
+        $marker = hash('sha256', 'seen|' . self::$keys[2]);
+        if (1 !== $wpdb->query($wpdb->prepare($once, $marker, self::$expiry))) return;
+        $key = self::$keys[3];
+        $wpdb->query($wpdb->prepare($upsert, $key, self::$expiry));
+        $count = $wpdb->get_var($wpdb->prepare("SELECT hits FROM $table WHERE bucket=%s", $key));
+        if ((int) $count >= config('distinct') &&
+            1 === $wpdb->query($wpdb->prepare($once, hash('sha256', 'alert|' . $key), self::$expiry))) {
+            Telemetry::security(self::$school ? 'shared_network_guessing' : 'cross_account_guessing');
+        }
+    }
     static function failed($name, $code)
     {
+        if ($code !== 'ol_origin') self::trackFailure($code);
         if ($code === 'ol_rate' || $code === 'ol_origin') {
             return;
         }
@@ -216,6 +259,7 @@ final class Access
             return wp_authenticate_username_password(null, $name, $password);
         }
         $original = $password;
+        $name = self::digits($name);
         Telemetry::begin('identity');
         $login = $name;
         $family = null;
@@ -362,6 +406,20 @@ final class Access
         $p = wp_parse_url($url);
         parse_str($p['query'] ?? '', $query);
         return untrailingslashit(rawurldecode($p['path'] ?? '/')) . '|' . field('page', $query);
+    }
+    static function holdSeconds(): int
+    {
+        return self::$showHold ? max(0, self::$expiry - time()) : 0;
+    }
+    static function loginMessage(): string
+    {
+        $ar = (function_exists(__NAMESPACE__ . '\\language') ? language() : config('lang')) === 'ar';
+        $seconds = self::holdSeconds();
+        if (!$seconds) return $ar ? 'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.' : 'Sign-in failed. Check your details and try again.';
+        return ($ar ? 'تم إيقاف المحاولات مؤقتًا. أعد المحاولة بعد ' : 'Sign-in paused. Try again in ') .
+            '<span id="ol-hold" dir="ltr" data-seconds="' . $seconds . '" data-ready="' .
+            esc_attr($ar ? 'يمكنك المحاولة الآن.' : 'You can try again now.') . '">' .
+            gmdate('i:s', $seconds) . '</span>';
     }
     static function boot()
     {
@@ -533,6 +591,7 @@ final class Access
                 wp_die('Access denied', '', ['response' => 403]);
             }
             if (in_array(field('action', $_REQUEST), ['lostpassword', 'retrievepassword'], true)) {
+                $_POST['user_login'] = wp_slash(self::digits(field('user_login')));
                 $err = self::limit(field('user_login'), 'reset');
                 if (!$err) {
                     self::count();
@@ -555,7 +614,9 @@ final class Access
             'wp_login_errors',
             function ($errors) {
                 if (isset($_POST['log']) && $errors->has_errors()) {
-                    return self::error('ol_login');
+                    if (self::holdSeconds()) wp_enqueue_script('ol-hold', plugins_url('assets/hold.js', FILE), [], VERSION, true);
+                    // Core repopulates and escapes the submitted username for this error code.
+                    return self::error('incorrect_password');
                 }
                 return $errors;
             },
@@ -568,9 +629,7 @@ final class Access
         );
         add_filter(
             'login_errors',
-            fn() => config('lang') === 'ar'
-                ? 'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.'
-                : 'Sign-in failed. Check your details and try again.',
+            [self::class, 'loginMessage'],
             PHP_INT_MAX,
         );
         add_action('wp_loaded', function () {

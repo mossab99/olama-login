@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0-beta.4
+
+- Normalize digit-only family identifiers for login, throttling and recovery. Preserve the submitted username on failed sign-in.
+- Detect distinct failed accounts per source, exempt school networks from network penalties and offer optional source holds.
+- Display bilingual countdowns for public holds. Keep sensitive account thresholds private.
+- Count all protected accounts before pagination and support the emergency native layout flag.
+
 ## 1.1.0-beta.3
 
 - Send families to the family portal and authorized staff to the Olama Dashboard even when the login form requests the homepage. Preserve specific deep links and custom rules.

@@ -3,39 +3,43 @@ namespace Olama\Login;
 defined('ABSPATH') || exit();
 final class Reports
 {
-    static function users($page = 1)
+    private static function scan($page)
     {
-        $q = new \WP_User_Query([
-            'number' => 100,
-            'paged' => $page,
-            'orderby' => 'ID',
-            'order' => 'ASC',
-            'fields' => 'all_with_meta',
-        ]);
-        return [
-            array_filter(
-                $q->get_results(),
-                fn($u) => Access::privileged($u) || array_intersect($u->roles, Access::list('roles')),
-            ),
-            $q->get_total(),
-        ];
-    }
-    static function coverage($page = 1)
-    {
-        [$users, $total] = self::users($page);
-        $n = $sessions = 0;
-        foreach ($users as $u) {
-            $n += (int) Access::enrolled($u);
-            $sessions += count(\WP_Session_Tokens::get_instance($u->ID)->get_all());
+        // Direct grants and monitor policies can confer privileges outside named roles.
+        $roles = Access::list('roles');
+        $users = [];
+        $n = $sessions = $matched = $total = 0;
+        $offset = (max(1, $page) - 1) * 100;
+        for ($batch = 1; ; $batch++) {
+            $rows = get_users(['number' => 100, 'paged' => $batch, 'orderby' => 'ID',
+                'order' => 'ASC', 'fields' => 'all_with_meta']);
+            $total += count($rows);
+            foreach ($rows as $u) {
+                if (!array_intersect($u->roles, $roles) && !Access::privileged($u)) continue;
+                if ($matched >= $offset && count($users) < 100) $users[] = $u;
+                $matched++;
+                $n += (int) Access::enrolled($u);
+                $sessions += count(\WP_Session_Tokens::get_instance($u->ID)->get_all());
+            }
+            if (count($rows) < 100) break;
         }
-        return [
-            'protected_candidates' => count($users),
+        return [$users, [
+            'protected_candidates' => $matched,
             'enrolled' => $n,
             'sessions' => $sessions,
             'user_page' => $page,
             'total_users' => $total,
-            'partial' => $total > 100,
-        ];
+            'partial' => false,
+        ]];
+    }
+    static function users($page = 1)
+    {
+        [$users, $coverage] = self::scan($page);
+        return [$users, $coverage['protected_candidates']];
+    }
+    static function coverage($page = 1)
+    {
+        return self::scan($page)[1];
     }
     static function percentile($values, $p)
     {
@@ -76,7 +80,7 @@ final class Reports
         }
         return [time() - (['1h' => 3600, '7d' => 604800, '30d' => 2592000][$period] ?? 86400), time()];
     }
-    static function build($restricted = false)
+    static function build($restricted = false, $includeAccounts = true)
     {
         global $wpdb;
         [$from, $to] = self::range();
@@ -157,16 +161,13 @@ final class Reports
         $ok = $counts['success'] ?? 0;
         $bad = ($counts['failure'] ?? 0) + ($counts['mfa_failure'] ?? 0);
         $duration = self::summarize($times);
-        $coverage = self::coverage(max(1, absint(field('users_page', $_GET))));
+        $coverage = $includeAccounts ? self::coverage(max(1, absint(field('users_page', $_GET)))) : [];
         $warnings = [];
         if (!Access::provider()) {
             $warnings[] = 'Install and validate Two-Factor before enforcement.';
         }
         if (!config('mfa') || !live()) {
             $warnings[] = 'MFA enforcement is inactive.';
-        }
-        if ($coverage['partial']) {
-            $warnings[] = 'Review remaining account pages.';
         }
         if (!$times) {
             $warnings[] = 'No timed sign-in outcomes in this sample.';

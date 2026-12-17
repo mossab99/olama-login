@@ -1,4 +1,6 @@
-# Olama Login 1.1.0-beta.3
+# Olama Login 1.1.0-beta.4
+
+Live login accepts Arabic and Persian family digits. Under **Access & Security → School network**, enter school internet exit addresses before enabling optional network holds. The default is to alert after 40 distinct failed accounts per IP in a fixed five-minute window. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for emergency recovery and shared-network behavior.
 
 For the prototype, open **Olama Tools → Olama Login → Overview**, review the detected roles and destinations, check the confirmation and select **Enable academy login**. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) for compatibility checks and rollback.
 

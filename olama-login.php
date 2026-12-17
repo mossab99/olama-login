@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Olama Login
  * Description: Academy sign-in, authentication controls and diagnostics.
- * Version: 1.1.0-beta.3
+ * Version: 1.1.0-beta.4
  * Requires PHP: 8.2
  * Text Domain: olama-login
  */
 namespace Olama\Login;
 defined('ABSPATH') || exit();
 const FILE = __FILE__;
-const VERSION = '1.1.0-beta.3';
+const VERSION = '1.1.0-beta.4';
 const DEFAULTS = [
     'academy' => 0,
     'bridge' => 0,
@@ -21,6 +21,9 @@ const DEFAULTS = [
     'limit' => 1,
     'account' => 8,
     'network' => 150,
+    'distinct' => 40,
+    'hold_source' => 0,
+    'school_ips' => '',
     'privileged' => 5,
     'proxy' => '',
     'days' => 7,

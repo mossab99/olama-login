@@ -23,6 +23,10 @@ function check( $condition, $name ) {
 }
 check( ! Olama\Login\live(), 'Passive first activation' );
 check( ! Olama\Login\config( 'mfa' ), 'No enrollment mandate by default' );
+check( ! Olama\Login\config( 'hold_source' ), 'Source holds require explicit configuration' );
+check( '0123456789' === Access::digits('٠١٢٣٤٥٦٧٨٩'), 'Arabic digits' );
+check( '0123456789' === Access::digits('۰۱۲۳۴۵۶۷۸۹'), 'Persian digits' );
+check( 'emp٢' === Access::digits('emp٢'), 'Preserve mixed identifiers' );
 check( null === Reports::percentile( [], .95 ), 'Missing data is unknown' );
 check( 19.0 === Reports::percentile( range( 20, 1 ), .95 ), 'Nearest rank p95' );
 check( 2.0 === Reports::summarize( [1, 3] )['mean'], 'Mean duration' );

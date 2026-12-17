@@ -66,11 +66,11 @@ final class Admin
             'routes',
             'logout',
         ],
-        'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'single', 'roles', 'mfa',
+        'access' => ['limit', 'account', 'privileged', 'network', 'proxy', 'school_ips', 'distinct', 'hold_source', 'single', 'roles', 'mfa',
             'private_blog', 'private_feed', 'private_rest_api'],
         'settings' => ['mode', 'days', 'profile', 'exam', 'bridge'],
     ];
-    const CHECKS = ['mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge',
+    const CHECKS = ['hold_source', 'mfa', 'profile', 'exam', 'limit', 'art', 'academy', 'bridge',
         'private_blog', 'private_feed', 'private_rest_api'];
     const LABELS = [
         'academy' => 'Use Teacher and Family academy routes in live mode',
@@ -91,7 +91,10 @@ final class Admin
         'limit' => 'Throttle failures',
         'account' => 'Failures per account and source',
         'privileged' => 'Sensitive account threshold',
-        'network' => 'Shared source threshold',
+        'network' => 'Failures before stricter checks on repeated attempts from the same IP',
+        'school_ips' => 'School public IP addresses (comma separated, exact addresses only)',
+        'distinct' => 'Different failed accounts per IP in five minutes before an alert',
+        'hold_source' => 'Also pause sign-ins from that IP until the window ends (except school IPs)',
         'proxy' => 'Trusted proxy addresses, comma separated',
         'single' => 'Single-session roles, comma separated. Paused in exam mode',
         'roles' => 'Additional roles requiring MFA, comma separated',
@@ -119,6 +122,15 @@ final class Admin
             'render',
         ]);
     }
+    private static function schoolAddresses($value)
+    {
+        $ips = [];
+        foreach (array_filter(array_map('trim', explode(',', $value)), 'strlen') as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) wp_die('Invalid school IP address. Enter exact addresses separated by commas.');
+            $ips[] = inet_ntop(inet_pton($ip));
+        }
+        return implode(',', array_unique($ips));
+    }
     static function clean($input, $keys)
     {
         $out = array_replace(DEFAULTS, array_intersect_key(get_option('ol_login', []), DEFAULTS));
@@ -134,7 +146,8 @@ final class Admin
                 'color' => sanitize_hex_color($v) ?: DEFAULTS['color'],
                 'logo' => absint($v),
                 'days' => min(30, max(1, (int) $v)),
-                'privileged', 'network', 'account' => min(10000, max(2, (int) $v)),
+                'privileged', 'network', 'account', 'distinct' => min(10000, max(2, (int) $v)),
+                'school_ips' => self::schoolAddresses($v),
                 'proxy' => implode(
                     ',',
                     array_filter(
@@ -167,7 +180,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }
@@ -277,6 +290,10 @@ final class Admin
                 echo '<h3>Additional privacy rules</h3><p>Applies while Olama handles content permissions. Existing Members restrictions remain in force. Site-wide restrictions can affect public pages and integrations.</p>';
             }
             $v = config($k);
+            if ($k === 'school_ips') {
+                echo '<h3>School network</h3><p>School IPs keep account limits and alerts. Enter the public exit IPs before enabling network holds. Proxy addresses belong in the separate proxy field.</p>';
+            }
+            if ($k === 'single') echo '<h3>Sessions and two-factor authentication</h3>';
             echo '<label>' . esc_html(self::LABELS[$k]);
             if (in_array($k, self::CHECKS, true)) {
                 echo '<input name="' .
@@ -372,6 +389,9 @@ final class Admin
             }
             echo '</details>';
         }
+        if ($page > 1) {
+            echo '<a href="' . esc_url(add_query_arg('users_page', $page - 1)) . '">Previous page</a> ';
+        }
         if ($page * 100 < $total) {
             echo '<a href="' . esc_url(add_query_arg('users_page', $page + 1)) . '">Next 100 users</a>';
         }
@@ -408,7 +428,7 @@ final class Admin
         if (!isset(self::SECTIONS[$s])) {
             $s = 'overview';
         }
-        $r = Reports::build();
+        $r = Reports::build(false, $s === 'overview');
         echo '<div class="wrap ol-admin"><h1>Olama Login · ' . esc_html(config('mode')) . '</h1><nav>';
         foreach (self::SECTIONS as $k => $label) {
             echo '<a class="' .
@@ -452,7 +472,7 @@ final class Admin
         if ($s === 'experience') {
             echo '<p>Preview is available in preview and live mode. The shortcode opens the native sign-in flow.</p>';
             echo '<p>Use @exam as a role destination during exam mode. Saving resolves the published Exam Engine page. Explicit local links have priority.</p>';
-            if (config('mode') !== 'observe') {
+            if (config('mode') !== 'observe' && !(defined('OLAMA_LOGIN_NATIVE') && OLAMA_LOGIN_NATIVE)) {
                 echo '<a href="' .
                     esc_url(admin_url('admin-post.php?action=ol_preview')) .
                     '">Preview design</a>';
