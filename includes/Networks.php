@@ -3,6 +3,38 @@ namespace Olama\Login;
 defined('ABSPATH') || exit;
 
 final class Networks {
+    public static function clean($input,$school) {
+        if (!is_array($input)) wp_die('Invalid policies');
+        $out = [];
+        foreach ($input as $role=>$rule) {
+            if (!is_string($role) || sanitize_key($role)!==$role || !is_array($rule)) wp_die('Invalid role');
+            $mode = $rule['mode'] ?? 'any';
+            if ($mode==='any' || $role==='administrator') continue;
+            if (!in_array($mode,['school','exam','custom','disabled'],true)) wp_die('Invalid network policy');
+            if (in_array($mode,['school','exam'],true) && !$school) wp_die('Add school addresses first.');
+            $ranges = $rule['ranges'] ?? '';
+            if (!is_string($ranges)) wp_die('Invalid ranges');
+            try { $ranges = implode(',',self::parse($ranges)); }
+            catch (\InvalidArgumentException $e) { wp_die(esc_html($e->getMessage())); }
+            if ($mode==='custom' && !$ranges) wp_die('Add permitted addresses first.');
+            $out[$role] = compact('mode','ranges');
+        }
+        return $out;
+    }
+    public static function allowed($user, $ip=null, $exam=null): bool {
+        if (!$user) return false;
+        $rules = config('policies');
+        if (!$rules || in_array('administrator',$user->roles,true) ||
+            (is_multisite() && is_super_admin($user->ID))) return true;
+        $ip ??= Access::ip();
+        foreach ($user->roles as $role) {
+            $rule = $rules[$role] ?? [];
+            $mode = $rule['mode'] ?? 'any';
+            if ($mode==='any' || ($mode==='exam' && !($exam ?? Access::exam()))) continue;
+            if ($mode==='disabled' || !self::contains($ip, $mode==='custom' ? $rule['ranges'] : config('school_ips'))) return false;
+        }
+        return true;
+    }
     public static function parse(string $input): array {
         $out = [];
         foreach (preg_split('/[\s,]+/', trim($input), -1, PREG_SPLIT_NO_EMPTY) as $range) {

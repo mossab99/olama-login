@@ -79,7 +79,7 @@ final class Access
     }
     static function status($u)
     {
-        if (!$u) {
+        if (!$u || !Networks::allowed($u)) {
             return false;
         }
         $type = get_user_meta($u->ID, 'olama_identity_type', true);
@@ -586,7 +586,7 @@ final class Access
                     return $id;
                 }
                 $u = get_userdata($id);
-                if (!$u) {
+                if (!$u || !Networks::allowed($u)) {
                     return false;
                 }
                 if (get_user_meta($id, 'olama_account_status', true) === 'suspended') {

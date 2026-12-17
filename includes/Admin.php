@@ -52,6 +52,7 @@ final class Admin
         'settings' => 'Settings',
     ];
     const GROUPS = [
+        'networks' => ['proxy','school_ips','policies'],
         'academy' => ['mode', 'academy', 'bridge'],
         'experience' => [
             'academy',
@@ -133,6 +134,10 @@ final class Admin
         $out = array_replace(DEFAULTS, array_intersect_key(get_option('ol_login', []), DEFAULTS));
         foreach ($keys as $k) {
             $v = $input[$k] ?? '';
+            if ($k==='policies') {
+                $out[$k] = Networks::clean($v,$out['school_ips']);
+                continue;
+            }
             if (!is_scalar($v)) {
                 wp_die('Invalid value');
             }
@@ -172,7 +177,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }
@@ -180,6 +185,10 @@ final class Admin
             wp_die('Invalid configuration');
         }
         $out = self::clean($input, $raw ? array_keys(DEFAULTS) : self::GROUPS[$section]);
+        if ($out['policies']) {
+            Networks::clean($out['policies'],$out['school_ips']);
+            if ($out['policies'] !== config('policies') && !field('confirm_network')) wp_die('Confirm the network changes first.');
+        }
         if (config('bridge') && !$out['bridge'] && !function_exists('members_plugin')) {
             wp_die('Reactivate Members before removing protection for restricted content.');
         }

@@ -25,6 +25,7 @@ const DEFAULTS = [
     'distinct' => 40,
     'hold_source' => 0,
     'school_ips' => '',
+    'policies' => [],
     'privileged' => 5,
     'proxy' => '',
     'days' => 7,

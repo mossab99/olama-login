@@ -90,6 +90,22 @@ try {
     ensureProtection(Access::limit('emp99') && Access::holdSeconds() > 590,'hold starts at threshold');
     Access::release(get_user_by('login','emp99')->ID);
     ensureProtection(!Access::limit('emp99'),'release individual hold');
+    $employee = get_user_by('login','emp99');
+    $roles = $employee->roles;
+    $rules = [$roles[0]=>['mode'=>'exam','ranges'=>'']];
+    update_option('ol_login', $settings + ['policies'=>$rules]);
+    ensureProtection(!Olama\Login\Networks::allowed($employee,null,true) && Olama\Login\Networks::allowed($employee,null,false),'exam restriction');
+    ensureProtection(Olama\Login\Networks::allowed($employee,'192.0.2.41',true),'school permitted');
+    ensureProtection(!apply_filters('determine_current_user',$employee->ID),'existing session denied outside school');
+    ensureProtection(Olama\Login\Networks::allowed(get_user_by('login','boss')),'admin recovery');
+    ensureProtection(!apply_filters('send_auth_cookies',true,0,0,$employee->ID,'auth','test'),'restricted cookie blocked');
+    $rules[$roles[0]]=['mode'=>'custom','ranges'=>'192.0.2.64/26'];
+    update_option('ol_login', $settings + ['policies'=>$rules]);
+    ensureProtection(Olama\Login\Networks::allowed($employee),'custom CIDR');
+    $rules[$roles[0]]=['mode'=>'disabled'];
+    update_option('ol_login', $settings + ['policies'=>$rules]);
+    ensureProtection(!Olama\Login\Networks::allowed($employee),'role disabled');
+    update_option('ol_login',$settings);
     // Pad the disposable site's user list without generating hundreds of password hashes.
     for ($i=0; $i<101; $i++) {
         $login = 'padding_' . $i;
