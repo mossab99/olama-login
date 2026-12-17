@@ -111,6 +111,10 @@ try {
     wp_set_current_user(username_exists('labadmin'));
     ob_start(); Olama\Login\Inspector::audit(); $audit=ob_get_clean();
     ensureProtection(str_contains($audit,'Members') && !$wpdb->last_error,'Members audit renders');
+    $severities=[];
+    add_action('olama_login_security_event',function($d) use (&$severities){$severities[]=$d['severity'];});
+    foreach (['configuration','throttle','shared_network_guessing','mfa_policy'] as $kind) Telemetry::security($kind);
+    ensureProtection($severities===['INFO','INFO','HIGH','WARNING'],'monitor severity mapping');
     // Pad the disposable site's user list without generating hundreds of password hashes.
     for ($i=0; $i<101; $i++) {
         $login = 'padding_' . $i;

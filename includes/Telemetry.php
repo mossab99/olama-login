@@ -284,7 +284,21 @@ final class Telemetry
     }
     static function security($kind, $id = 0, $actor = null)
     {
+        $severity=match ($kind) {
+            'configuration','session_revoked','hold_released','throttle'=>'INFO',
+            'cross_account_guessing','shared_network_guessing','success_after_failures'=>'HIGH',
+            default=>'WARNING',
+        };
+        $title=match($kind) {
+            'configuration'=>'Sign-in settings saved','session_revoked'=>'Session ended',
+            'throttle'=>'Temporary sign-in hold','hold_released'=>'Account hold released',
+            'cross_account_guessing'=>'Failed sign-ins across many accounts',
+            'shared_network_guessing'=>'Many failed accounts on a shared network',
+            'success_after_failures'=>'Sign-in succeeded after repeated failures',
+            'mfa_policy'=>'Two-factor policy changed',default=>ucfirst(str_replace('_',' ',$kind)),
+        };
         $data = [
+            'severity'=>$severity,
             'request' => self::$data['request'] ?? wp_generate_uuid4(),
             'event' => $kind,
             'uid' => (int) $id,
@@ -299,8 +313,8 @@ final class Telemetry
                 'object_type' => 'user',
                 'object_key' => (string) $id,
                 'actor_user_id' => $data['actor'],
-                'title' => 'Olama Login ' . str_replace('_', ' ', $kind),
-                'severity' => 'WARNING',
+                'title' => $title,
+                'severity' => $severity,
                 'evidence' => ['request' => $data['request']],
             ]);
         }
@@ -320,6 +334,8 @@ final class Telemetry
         $d['uid'] = self::$uid;
         $d['duration'] = $d['queries'] = $d['sql_ms'] = $d['cpu_ms'] = $d['peak_bytes'] = null;
         if (config('profile')) {
+            $d['network_class'] = config('school_ips') && Access::ip()!=='unknown'
+                ? (Networks::contains(Access::ip(),config('school_ips'))?'school':'external') : 'unknown';
             $d['duration'] = self::elapsed();
             $d['start_ms'] = (int) ($_SERVER['REQUEST_TIME_FLOAT'] * 1000);
             $d['queries'] = get_num_queries();
