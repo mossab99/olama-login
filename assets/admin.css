@@ -1,5 +1,5 @@
-@import url('fonts.css');
-.ola{--ink:#102d46;--teal:#00665f;--line:#d3dfe3;--soft:#4c647a;color:var(--ink);background:#eef4f5;display:grid;grid-template-columns:220px minmax(0,1fr);font:16px/1.6 OlamaPlex,Tahoma,sans-serif;border-radius:18px;margin:22px 20px 20px 0;box-shadow:0 4px 30px #102d460b}
+@import url('fonts.css?v=2');
+.ola{--ink:#102d46;--teal:#00665f;--line:#d3dfe3;--soft:#4c647a;color:var(--ink);background:#eef4f5;display:grid;grid-template-columns:220px minmax(0,1fr);font:16px/1.6 OlamaPlex,system-ui,'Segoe UI',Tahoma,sans-serif;border-radius:18px;margin:22px 20px 20px 0;box-shadow:0 4px 30px #102d460b}
 .ola *{box-sizing:border-box}
 .ola nav{background:linear-gradient(165deg,#0d2a44,#0d3449);padding:24px 12px;color:#d5e6ef;border-radius:inherit;border-start-end-radius:0;border-end-end-radius:0}
 .ola nav strong,.ola nav a{display:flex;gap:10px;align-items:center;padding:11px 12px;color:inherit;text-decoration:none;border-radius:10px;margin-bottom:5px}

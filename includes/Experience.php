@@ -172,7 +172,7 @@ add_action('login_init', function () {
     add_action(
         'login_enqueue_scripts',
         function () {
-            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION);
+            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION . '-2');
             wp_add_inline_style(
                 'ol-login',
                 'body.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
@@ -232,6 +232,6 @@ add_action('admin_post_ol_preview', function () {
     ?>
 <!doctype html><html lang="<?= esc_attr(
     language(),
-) ?>" dir="<?= esc_attr(copy_text('rtl', 'ltr')) ?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="<?= esc_url(plugins_url('assets/login.css', FILE)) ?>"><body class="ol-academy<?= !config('art') || Access::exam() ? ' ol-plain' : '' ?>" style="--accent:<?= esc_attr(config('color')) ?>"><?php panel(); ?><main id="login"><?= branding() ?><fieldset disabled><?php wp_login_form(['label_username' => copy_text('اسم المستخدم أو رقم العائلة', 'Username or family number'), 'label_password' => copy_text('كلمة المرور', 'Password'), 'label_remember' => copy_text('تذكرني', 'Remember me'), 'label_log_in' => copy_text('تسجيل الدخول', 'Sign in')]); ?></fieldset></main><?php assistance(); ?></body></html>
+) ?>" dir="<?= esc_attr(copy_text('rtl', 'ltr')) ?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="<?= esc_url(plugins_url('assets/login.css?v=2', FILE)) ?>"><body class="ol-academy<?= !config('art') || Access::exam() ? ' ol-plain' : '' ?>" style="--accent:<?= esc_attr(config('color')) ?>"><?php panel(); ?><main id="login"><?= branding() ?><fieldset disabled><?php wp_login_form(['label_username' => copy_text('اسم المستخدم أو رقم العائلة', 'Username or family number'), 'label_password' => copy_text('كلمة المرور', 'Password'), 'label_remember' => copy_text('تذكرني', 'Remember me'), 'label_log_in' => copy_text('تسجيل الدخول', 'Sign in')]); ?></fieldset></main><?php assistance(); ?></body></html>
 <?php exit();
 });

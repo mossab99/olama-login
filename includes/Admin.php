@@ -298,6 +298,6 @@ add_action('admin_enqueue_scripts', function () {
     if (field('page', $_GET) === 'olama-login') {
         if (field('section',$_GET)==='experience') wp_enqueue_media();
         wp_enqueue_script('ol-console',plugins_url('assets/admin.js',FILE),[],VERSION,true);
-        wp_enqueue_style('ol-admin', plugins_url('assets/admin.css', FILE), [], VERSION);
+        wp_enqueue_style('ol-admin', plugins_url('assets/admin.css', FILE), [], VERSION . '-2');
     }
 });
