@@ -660,7 +660,7 @@ final class Access
         add_action(
             'lostpassword_post',
             function ($errors, $user) {
-                if (did_action('login_init') && (!$user || $errors->has_errors())) {
+                if (did_action('login_init') && (!$user || $errors->has_errors() || Portal::restricted($user))) {
                     self::recovered();
                 }
             },

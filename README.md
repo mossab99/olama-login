@@ -1,8 +1,10 @@
-# Olama Login 1.2.0-beta.1
+# Olama Login 1.2.0
+
+Deploy **Olama Dashboard 1.1.0** before updating Olama Login. On sites already using live academy login, teacher and family accounts switch to portal-only administration immediately. Review [the release checklist](docs/ADMINISTRATOR-GUIDE.md#portal-release-checklist) first. Page rules change only when an administrator applies the migration.
 
 Open **Olama Tools → Login & Access**. The new console includes network policies, exam restrictions, role destinations, sign-in design, session controls and a Members audit. See the [administrator guide](docs/ADMINISTRATOR-GUIDE.md) before enabling restrictions. Existing live settings remain in place.
 
-Arabic-first and English WordPress sign-in for أكاديمية علماء المستقبل · Future Scientists Academy. The plugin adds native login branding, account orchestration, Two-Factor policy, session controls and authentication diagnostics. Initial mode is **observe**. This is a staging candidate. Production acceptance is outstanding.
+Arabic-first and English WordPress sign-in for أكاديمية علماء المستقبل · Future Scientists Academy. The plugin adds native login branding, account orchestration, Two-Factor policy, session controls and authentication diagnostics. Initial mode is **observe**. Verify the installation with representative accounts before changing access policies.
 
 Install the olama-login folder under WordPress plugins. Review the [audit](docs/EXISTING-AUTHENTICATION-AUDIT.md) before changing modes. The controlled live path requires the companion Olama Users changes when that plugin is installed. Performance Monitor ingestion needs its companion logger. Neither dependency is bundled. Do not retire LoginPress or LoginWP on this evidence.
 

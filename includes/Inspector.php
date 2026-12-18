@@ -1,6 +1,7 @@
 <?php
 namespace Olama\Login;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/RoleMigration.php';
 final class Inspector {
     public static function conflicts($user) {
         $values=[];
@@ -66,6 +67,7 @@ final class Inspector {
             $t('لم تظهر عوائق مباشرة. اختبر الحسابات والزوار على نسخة تجريبية.','No direct blockers detected. Verify guest and role access on staging.')).'</p>';
         echo '<small>'.$t('الفحص لا يشمل كل الإضافات والملفات المباشرة. أبقِ Restrict User Access مفعلاً.','The scan cannot cover every extension or direct file. Keep Restrict User Access active.').'</small></section>';
         if (!current_user_can('edit_pages')) return;
+        RoleMigration::panel();
         $page=max(1,absint(field('pg',$_GET)));
         echo '<section><h2>'.$t('الصفحات والمقالات','Pages and posts').'</h2>';
         foreach(self::restrictedIds($page) as $id) {

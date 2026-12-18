@@ -65,7 +65,7 @@ echo json_encode([$p,$codes[0]]);`;
             params: { action: 'ol_export', type, period: '1h', _wpnonce: nonce },
           });
           const data = await response.json();
-          assert.equal(data.version, '1.2.0-beta.1');
+          assert.equal(data.version, '1.2.0');
           assert.equal('records' in data, type === 'investigation');
           assert(!JSON.stringify(data).includes(pwd));
         }

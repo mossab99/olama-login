@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 · 2026-12-18
+
+- Restrict teachers and families to their portals in live academy mode. Block self-service profile updates and password resets, including previously issued links.
+- Use Olama Dashboard 1.1.0 for teacher module navigation and permission checks.
+- Add a page restriction preview and reversible migration for retired role names. Preserve existing role assignments.
+- Show whether the current network address matches saved school ranges.
+
 ## 1.2.0-beta.1
 
 Bilingual console, native telescope sign-in, trusted CIDR ranges, optional timed holds, role-based network controls, Members review and sampled performance cohorts. Existing MFA remains unchanged.

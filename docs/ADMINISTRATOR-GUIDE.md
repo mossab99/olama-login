@@ -45,3 +45,14 @@ Set `define('OLAMA_LOGIN_NATIVE', true);` in wp-config.php before WordPress load
 | support_ar, support_en | للمساعدة، تواصل مع إدارة الأكاديمية. and For help, contact the academy office. |
 
 Temporary family status and expiration stay in Olama Users. No new permission grants are made.
+
+## Portal release checklist
+
+1. Back up the site database. Keep an administrator session open. Deploy Dashboard 1.1.0 first, then Login 1.2.0. Check both versions in Plugins. No activation cycle is needed.
+2. In live academy mode sign in as a teacher with the Olama Users hub grant. Open a permitted module, return via Teacher dashboard and sign out. A teacher missing the grant goes to the public home page. No permissions are added automatically.
+3. Sign in as a family and a temporary family. Verify the family portal, permitted lessons and exam links. Both family and teacher accounts should be unable to open the WordPress profile or dashboard, update their profile via REST, or request a password reset. Administrators manage passwords directly in Users. Existing passwords and assignments are unchanged.
+4. Review **Login & Access → Page permissions → Preview changes**. Only unregistered teacher, assistant and family slugs with registered Olama replacements are mapped. Unregistered editor, student, supervisor, g1 through g10, kg1 and kg2 are removed. An otherwise empty rule receives administrator. Author and editor exceptions in the content provider still apply. Other unknown slugs remain for review. This operation affects page and post metadata only. It does not delete roles, edit accounts, rewrite conditional blocks or deactivate plugins.
+5. Apply only after confirming the proposed access, including newly allowed audiences. The change affects Members immediately. A single non-autoloaded backup remains available under **Restore previous rules**. Restoration stops if any affected rule changed. In that case compare the backup and current rules manually before restoring from a database backup. Both tables must use InnoDB. Purge any page caches and verify guest, teacher, family and unrelated accounts before retiring Members. Keep Restrict User Access active.
+6. Check the current public address in **Network access** on school Wi-Fi and outside the school. The saved network policy is independent of portal access. Leave proxy and school ranges unchanged until verified.
+
+The portal covers WordPress screens and account controls. Public pages remain available according to their content rules. Plugins must check capabilities and nonces in their own AJAX, REST and admin-post handlers.

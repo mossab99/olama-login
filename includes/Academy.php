@@ -32,12 +32,19 @@ final class Academy {
         );
     }
 
+    public static function family($user) {
+        return $user instanceof \WP_User && (
+            self::matches($user, 'family') || in_array('olama_temp_family', $user->roles, true)
+            || in_array(get_user_meta($user->ID, 'olama_identity_type', true), ['family','temp_family'], true)
+        );
+    }
+
     public static function staff($user) {
         if (!config('academy') || !($user instanceof \WP_User)
             || user_can($user, 'manage_options') || !user_can($user, 'olama_hub_access')) return false;
         // Preserve Teacher priority for accounts with both Teacher and Family roles.
         if (self::matches($user, 'teacher')) return true;
-        if (self::matches($user, 'family')) return false;
+        if (self::family($user)) return false;
         $identity = function_exists('olama_users_get_identity') ? olama_users_get_identity($user->ID) : null;
         $type = $identity['identity_type'] ?? get_user_meta($user->ID, 'olama_identity_type', true);
         if ($type) return $type === 'employee';
@@ -45,15 +52,15 @@ final class Academy {
     }
 
     public static function login($user) {
-        if (!config('academy')) return '';
-        $type = self::staff($user) ? 'employee' : (self::matches($user, 'family') ? 'family' : '');
+        if (!config('academy') || !$user instanceof \WP_User || in_array('administrator', $user->roles, true)) return '';
+        $type = self::staff($user) ? 'employee' : (self::family($user) ? 'family' : '');
         $url = self::destinations()[$type] ?? '';
         return Access::safe($url) ? $url : '';
     }
 
     public static function logout($url, $requested, $user) {
         if (Access::safe(config('logout'))) return config('logout');
-        if (config('academy') && (self::matches($user, 'teacher') || self::matches($user, 'family'))) {
+        if (config('academy') && (self::matches($user, 'teacher') || self::family($user))) {
             return home_url('/');
         }
         return Access::safe($url) ? $url : home_url('/');

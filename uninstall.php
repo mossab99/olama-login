@@ -7,6 +7,7 @@ if (defined('OLAMA_LOGIN_PURGE') && OLAMA_LOGIN_PURGE === true) {
     foreach (['events', 'limits'] as $name) {
         $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $wpdb->prefix . 'ol_login_' . $name));
     }
+    delete_option('ol_login_role_backup');
     delete_option('ol_login_schema');
     delete_option('ol_login_exam_page');
     delete_option('ol_login');

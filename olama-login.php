@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Olama Login
  * Description: Academy sign-in, authentication controls and diagnostics.
- * Version: 1.2.0-beta.1
+ * Version: 1.2.0
  * Requires PHP: 8.2
  * Text Domain: olama-login
  */
 namespace Olama\Login;
 defined('ABSPATH') || exit();
 const FILE = __FILE__;
-const VERSION = '1.2.0-beta.1';
+const VERSION = '1.2.0';
 const DEFAULTS = [
     'academy' => 0,
     'bridge' => 0,
@@ -142,6 +142,8 @@ add_action(
         Telemetry::boot();
         if (live()) {
             Access::boot();
+            require_once __DIR__ . '/includes/Portal.php';
+            Portal::boot();
         }
         if (is_admin()) {
             require_once __DIR__ . '/includes/Admin.php';

@@ -166,6 +166,12 @@ final class Console {
             foreach (['roles'=>'olama_users_roles_manage','matrix'=>'olama_users_matrix_manage'] as $path=>$cap)
                 if (current_user_can($cap)) echo '<a class="ola-link" href="'.esc_url(admin_url('admin.php?page=olama-users-'.$path)).'">'.($path==='roles'?$t('إدارة الأدوار','Manage roles'):$t('مصفوفة الصلاحيات','Capability matrix')).'</a> ';
         }
+        if ($s==='roles') echo '<p class="ola-ok">'.$t('في وضع دخول الأكاديمية المباشر، لا يمكن للمعلمين والعائلات تعديل الحساب أو كلمة المرور. يدير المسؤول هذه التغييرات.','With academy login live, teachers and families use their portals. Administrators manage their profiles and passwords.').'</p>';
+        if ($s==='networks') {
+            $ip = Access::ip();
+            $inside = Networks::contains($ip,config('school_ips'));
+            echo '<div class="ola-line">'.$t('عنوانك حسب الإعدادات المحفوظة','Your address under saved rules').'<bdi>'.esc_html($ip).'</bdi><b>'.($inside?$t('داخل المدرسة','School network'):$t('خارج النطاقات المحفوظة','Outside saved networks')).'</b></div>';
+        }
         if ($s==='networks') echo '<p>'.$t('أدخل العناوين مفصولة بفواصل. يجب تحقق جميع قواعد المستخدم. المديرون مستثنون. تطبق القواعد على الجلسات الحالية في الوضع المباشر.','Separate addresses with commas. All assigned rules must allow access. Administrators are exempt. Live rules also apply to existing sessions.').'</p>';
         if ($s==='experience') {
             echo '<div class="ola-editor"><div>';

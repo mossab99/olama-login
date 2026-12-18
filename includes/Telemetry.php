@@ -285,7 +285,7 @@ final class Telemetry
     static function security($kind, $id = 0, $actor = null)
     {
         $severity=match ($kind) {
-            'configuration','session_revoked','hold_released','throttle'=>'INFO',
+            'configuration','content_access_changed','session_revoked','hold_released','throttle'=>'INFO',
             'cross_account_guessing','shared_network_guessing','success_after_failures'=>'HIGH',
             default=>'WARNING',
         };
