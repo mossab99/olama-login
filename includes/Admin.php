@@ -55,7 +55,7 @@ final class Admin
             'lang',
             'ar',
             'en',
-            'call','whatsapp','support_ar',
+            'caption_ar','caption_en','call','whatsapp','support_ar',
             'support_en',
 
         ],
@@ -155,7 +155,7 @@ final class Admin
             $input = ['mode' => 'live', 'academy' => '1', 'bridge' => '1'];
         }
         if ($raw && is_array($input)) {
-            foreach (['destinations','call','whatsapp','policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
+            foreach (['caption_ar','caption_en','destinations','call','whatsapp','policies', 'hold_minutes', 'school_ips', 'distinct', 'hold_source', 'academy', 'bridge', 'private_blog', 'private_feed', 'private_rest_api'] as $key) {
                 $input[$key] ??= config($key);
             }
         }

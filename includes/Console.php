@@ -140,6 +140,8 @@ final class Console {
             'logo'=>['شعار الأكاديمية','Academy logo'],'color'=>['لون الروابط والأزرار','Link and button color'],
             'art'=>['عرض التلسكوب خارج وضع الاختبارات','Show the telescope outside exam mode'],
             'lang'=>['اللغة الافتراضية','Default language'],'ar'=>['الترحيب بالعربية','Arabic welcome'],'en'=>['الترحيب بالإنجليزية','English welcome'],
+            'caption_ar'=>['نص لوحة التلسكوب بالعربية','Arabic telescope caption'],
+            'caption_en'=>['نص لوحة التلسكوب بالإنجليزية','English telescope caption'],
             'support_ar'=>['المساعدة بالعربية','Arabic help'],'support_en'=>['المساعدة بالإنجليزية','English help'],
             'call'=>['هاتف مع رمز الدولة','Phone with country code'],'whatsapp'=>['واتساب مع رمز الدولة','WhatsApp with country code'],
             'logout'=>['المسار المحلي بعد الخروج','Local logout path'],'routes'=>['قواعد مرتبة · role=/path أو cap:capability=/path','Ordered rules · role=/path or cap:capability=/path'],

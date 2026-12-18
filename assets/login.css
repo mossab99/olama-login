@@ -1,276 +1,565 @@
-@import url('fonts.css?v=2');
-body.ol-academy {
-  --ink: #102d46;
-  --paper: #fcfdfd;
-  --accent: #00665f;
-  background: var(--paper);
-  color: var(--ink);
-  font:
-    16px/1.65 OlamaPlex,system-ui,'Segoe UI',
-    Tahoma,
-    Arial,
-    sans-serif;
-  display: flex;
-  min-height: 100svh;
-  height: auto;
-  flex-direction: column;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 42px 5vw;
-  padding-inline-start: 51vw;
+/* Academy sign-in. Loaded after WordPress login styles. */
+body.login.ol-academy {
+	--ol-accent: var(--accent, #00665f);
+	--ol-accent-strong: color-mix(in srgb, var(--ol-accent) 80%, #000);
+	--ol-accent-soft: color-mix(in srgb, var(--ol-accent) 12%, transparent);
+	--ol-ink: #0e2a31;
+	--ol-muted: #5f7378;
+	--ol-line: #d8e2e1;
+	--ol-field: #f4f8f7;
+	--ol-page: #f7faf9;
+	--ol-gold: #f4c279;
+	--ol-radius: 14px;
+
+	margin: 0;
+	height: auto;
+	min-height: 100vh;
+	min-height: 100dvh;
+	box-sizing: border-box;
+	padding: 16px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	grid-template-rows: 1fr auto;
+	column-gap: clamp(24px, 5vw, 80px);
+	background: var(--ol-page);
+	color: var(--ol-ink);
+	font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+	font-size: 16px;
 }
+body.login.ol-academy *,
+body.login.ol-academy *::before,
+body.login.ol-academy *::after { box-sizing: border-box; }
+
+/* WordPress logo is replaced by the academy brand row */
+.ol-academy .wp-login-logo { display: none; }
+
+/* --------------------------------------------------------------------------
+   Hero panel (left side in RTL)
+   -------------------------------------------------------------------------- */
 .ol-academy .ol-sky {
-  position: fixed;
-  inset-block: 16px;
-  inset-inline-start: 16px;
-  width: 45vw;
-  border-radius: 25px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 80%, #13686d, transparent 66%), linear-gradient(145deg, #102e4b, #082038);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  color: white;
-  gap: 3vh;
-}
-.ol-sky span {
-  font: 600 11px/2 system-ui;
-  letter-spacing: 3px;
-  color: #f0ce91;
-}
-.ol-sky strong {
-  display: block;
-  font-size: clamp(26px, 3vw, 54px);
-  font-weight: 600;
-  margin-top: 10px;
-}
-.ol-sky img {
-  width: 93%;
-  height: min(54vh, 43vw);
-  object-fit: contain;
-}
-.ol-academy #login {
-  box-sizing: border-box;
-  width: min(100%, 416px);
-  padding: 0;
-  margin: auto auto 0;
-  min-width: 0;
-}
-.ol-academy #login .wp-login-logo,
-.ol-academy #backtoblog,
-.ol-academy .privacy-policy-page-link {
-  display: none;
-}
-.ol-academy .ol-brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: clamp(22px, 5vh, 64px);
-}
-.ol-brand img {
-  max-width: 66%;
-  height: auto;
-  object-fit: contain;
-}
-.ol-academy #login a {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.ol-academy #login .ol-brand a {
-  padding: 7px 15px;
-  border: 1px solid #d0dddf;
-  border-radius: 22px;
-  font-size: 14px;
-  text-decoration: none;
-}
-.ol-academy #login h2 {
-  font-size: clamp(30px, 3vw, 40px);
-  font-weight: 700;
-  margin: 0 0 6px;
-  line-height: 1.45;
-  color: var(--ink);
-}
-.ol-academy #login .ol-sub,
-.ol-academy .ol-help {
-  color: #526980;
-  font-size: 16px;
-  margin: 0 0 30px;
-}
-.ol-academy #login form,
-.ol-academy #login fieldset {
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  border: none;
-  margin: 18px 0 0;
-  overflow: visible;
-  min-width: 0;
-}
-.ol-academy #login label {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 15px;
-  display: inline-block;
-  margin-bottom: 7px;
-}
-.ol-academy #login .input {
-  box-sizing: border-box;
-  color: var(--ink);
-  background: white;
-  border: 1px solid #b9cbd3;
-  border-radius: 11px;
-  font: 18px/1.4 inherit;
-  font-size: 18px;
-  min-height: 52px;
-  width: 100%;
-  margin: 0 0 20px;
-  padding: 10px 14px;
-  box-shadow: 0 2px 4px #112f4505;
-}
-.ol-academy #login .wp-pwd {
-  position: relative;
-}
-.ol-academy #login .wp-pwd input {
-  padding-right: 50px;
-}
-.ol-academy #login .wp-hide-pw {
-  height: 50px;
-  width: 48px;
-  top: 0;
-  right: 0;
-  left: auto;
-  color: var(--accent);
-}
-.ol-academy #login .forgetmenot {
-  float: none;
-  margin: 0 0 14px;
-}
-.ol-academy #login .forgetmenot label {
-  font-weight: 400;
-  margin: 0;
-}
-.ol-academy #login input[type='checkbox'] {
-  accent-color: var(--accent);
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  vertical-align: middle;
-  margin: 0;
-  margin-inline-end: 5px;
-}
-.ol-academy #login .submit {
-  margin: 0;
-  padding: 0;
-  float: none;
-}
-.ol-academy #login .button-primary {
-  box-sizing: border-box;
-  display: block;
-  float: none;
-  width: 100%;
-  margin: 16px 0 0;
-  border: 0;
-  color: #fff;
-  background: var(--accent);
-  border-radius: 11px;
-  min-height: 52px;
-  font:
-    600 17px/1.5 OlamaPlex,system-ui,'Segoe UI',
-    Tahoma,
-    Arial,
-    sans-serif;
-  box-shadow: 0 5px 12px #00665f20;
-  cursor: pointer;
-  white-space: normal;
-}
-.ol-academy #login .button-primary:hover {
-  filter: brightness(0.9);
-}
-.ol-academy #login [aria-busy] .button-primary {
-  opacity: 0.74;
-  cursor: progress;
-}
-.ol-academy #login #nav {
-  padding: 0;
-  text-align: center;
-  font-size: 15px;
-  margin: 22px 0 0;
-}
-.ol-academy #login :focus-visible {
-  outline: 3px solid #26868c;
-  outline-offset: 3px;
-}
-.ol-academy .ol-help {
-  margin: 32px auto auto;
-  font-size: 14px;
-  border-top: 1px solid #dce5e7;
-  width: min(100%, 416px);
-  text-align: center;
-  padding-top: 21px;
-}
-.ol-academy #login .notice {
-  border-radius: 7px;
-  font-size: 15px;
-  margin: 14px 0;
-  box-shadow: none;
-  background: #eff5f6;
-  overflow-wrap: anywhere;
-}
-.ol-academy #login .notice-error {
-  background: #fff1ec;
-  color: #872e22;
-}
-.ol-academy #login * {
-  max-width: 100%;
-  animation: none;
-}
-@media (max-width: 840px) {
-  body.ol-academy {
-    padding: 28px clamp(20px, 6vw, 52px);
-  }
-  .ol-academy .ol-sky {
-    display: none;
-  }
-  .ol-academy .ol-brand {
-    margin-bottom: 24px;
-  }
-  .ol-brand img {
-    width: 155px;
-  }
-  .ol-academy #login .ol-sub {
-    font-size: 15px;
-    margin-bottom: 20px;
-  }
-  .ol-academy .ol-help {
-    margin-top: 22px;
-    padding-top: 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ol-academy * {
-    transition: none !important;
-    animation: none !important;
-  }
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-self: start;
+	position: sticky;
+	top: 16px;
+	height: calc(100dvh - 32px);
+	min-height: 560px;
+	border-radius: 28px;
+	overflow: hidden;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 20px;
+	padding: 56px 40px 44px;
+	color: #fff;
+	text-align: center;
+	background:
+		radial-gradient(60% 45% at 70% 18%, rgba(244, 194, 121, .16), transparent 70%),
+		radial-gradient(70% 60% at 30% 85%, rgba(66, 165, 172, .28), transparent 70%),
+		linear-gradient(165deg, #0d4150 0%, #0a2f42 48%, #061a2c 100%);
+	box-shadow: 0 30px 60px -30px rgba(6, 26, 44, .55);
 }
 
-.ol-academy .ol-sky svg{width:min(92%,540px);max-height:56vh}
-.ol-sky .lit{stroke:#ffdd99;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s ease}
-.ol-sky.s1 .lit1,.ol-sky.s2 .lit,.ol-sky.s3 .lit{stroke-dashoffset:0}
-.ol-sky .glow{opacity:0;transition:opacity .8s}.ol-sky.s3 .glow{opacity:1}
-body.ol-academy.ol-plain{padding-inline:5vw}
-.ol-academy #login .ol-digit{display:block;color:#4c647a;font-size:13px;line-height:1.6;margin:-9px 0 16px}
-.ol-academy .ol-help a{display:inline-block;padding:9px 18px;margin:12px 4px;border:1px solid #c7dfe0;border-radius:22px;text-decoration:none;color:var(--accent)}
-.ol-academy .ol-help a:hover{background:#e0f2ee}
-.ol-academy #login .notice:has(#ol-hold){background:#fff2d6;color:#704505;border-color:#c58524}
-.ol-academy #login input:not([type=checkbox]),.ol-academy #login .button-primary{font-family:OlamaPlex,system-ui,'Segoe UI',Tahoma,sans-serif}
-.ol-academy #login .wp-pwd .button{color:var(--accent)}
-.ol-academy #login input[type=text],.ol-academy #login input[type=password]{font-size:17px}
-.ol-academy #login .ol-brand img{width:174px}
-.ol-academy #login .notice-success{background:#e0f2ee;border-color:#00665f}
-.ol-academy #login .ol-sub{line-height:1.65}
+/* starfield */
+.ol-academy .ol-sky::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image:
+		radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%),
+		radial-gradient(1px 1px at 28% 64%, #cdeee9 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 46% 12%, #fff 50%, transparent 51%),
+		radial-gradient(1px 1px at 62% 78%, #fff 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 84% 34%, #ffe7b8 50%, transparent 51%),
+		radial-gradient(1px 1px at 90% 70%, #cdeee9 50%, transparent 51%),
+		radial-gradient(1px 1px at 8% 88%, #fff 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 72% 52%, #fff 50%, transparent 51%);
+	opacity: .55;
+	animation: ol-twinkle 6s ease-in-out infinite alternate;
+}
+
+.ol-academy .ol-sky strong {
+	font-size: clamp(28px, 3vw, 44px);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: 0;
+	text-wrap: balance;
+	text-shadow: 0 2px 24px rgba(0, 0, 0, .25);
+}
+
+.ol-academy .ol-sky svg {
+	width: min(100%, 500px);
+	max-height: 58%;
+	height: auto;
+	flex: 0 1 auto;
+	filter: drop-shadow(0 24px 40px rgba(2, 14, 26, .45));
+	animation: ol-float 8s ease-in-out infinite;
+}
+
+.ol-academy .ol-caption {
+	max-width: min(100%, 390px);
+	padding: 10px 18px;
+	border-radius: 999px;
+	font-size: 14px;
+	line-height: 1.6;
+	color: #d6f1ec;
+	background: rgba(255, 255, 255, .07);
+	border: 1px solid rgba(255, 255, 255, .12);
+	backdrop-filter: blur(6px);
+}
+
+/* constellation lines draw themselves, planet glows, sparks twinkle */
+.ol-academy .ol-sky .lit {
+	stroke: #ffdd99;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-dasharray: 100;
+	stroke-dashoffset: 100;
+	transition: stroke-dashoffset .95s ease;
+}
+.ol-academy .ol-sky.s1 .lit1,
+.ol-academy .ol-sky.s2 .lit,
+.ol-academy .ol-sky.s3 .lit { stroke-dashoffset: 0; }
+.ol-academy .ol-sky .glow { opacity: 0; }
+.ol-academy .ol-sky.s3 svg { filter: drop-shadow(0 0 20px rgba(119,241,225,.46)); }
+.ol-academy .ol-sky.s3 .glow { opacity: 1; animation: ol-pulse 1.6s ease-in-out infinite; transform-origin: 391px 75px; }
+.ol-academy .ol-sky use { animation: ol-spark 3.2s ease-in-out infinite; }
+.ol-academy .ol-sky use:nth-of-type(2) { animation-delay: .6s; }
+.ol-academy .ol-sky use:nth-of-type(3) { animation-delay: 1.3s; }
+.ol-academy .ol-sky use:nth-of-type(4) { animation-delay: 1.9s; }
+.ol-academy .ol-sky use:nth-of-type(5) { animation-delay: 2.5s; }
+
+@keyframes ol-float   { 50% { transform: translateY(-10px); } }
+@keyframes ol-twinkle { to { opacity: .9; } }
+@keyframes ol-spark   { 50% { opacity: .35; } }
+@keyframes ol-pulse   { 50% { opacity: .45; transform: scale(1.12); } }
+
+
+/* --------------------------------------------------------------------------
+   Form column (right side in RTL)
+   -------------------------------------------------------------------------- */
+.ol-academy #login {
+	grid-column: 1;
+	grid-row: 1;
+	align-self: center;
+	justify-self: center;
+	width: 100%;
+	max-width: 400px;
+	margin: 0;
+	padding: 40px 4px 24px;
+}
+
+.ol-academy .ol-brand {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 44px;
+}
+.ol-academy .ol-brand img {
+	height: 60px;
+	width: auto;
+	display: block;
+}
+.ol-academy .ol-brand a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 7px 14px;
+	border: 1px solid var(--ol-line);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--ol-ink);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	transition: border-color .15s, color .15s, background .15s;
+}
+.ol-academy .ol-brand a::before {
+	content: "";
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E") center / contain no-repeat;
+	        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ol-academy .ol-brand a:hover { border-color: var(--ol-accent); color: var(--ol-accent); }
+
+.ol-academy #login h2 {
+	margin: 0 0 8px;
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--ol-ink);
+}
+.ol-academy .ol-sub {
+	margin: 0 0 32px;
+	font-size: 15.5px;
+	line-height: 1.7;
+	color: var(--ol-muted);
+}
+
+/* reset core card look */
+body.login.ol-academy #login form {
+	margin: 0;
+	padding: 0;
+	background: none;
+	border: 0;
+	box-shadow: none;
+	overflow: visible;
+	font-weight: 400;
+}
+body.login.ol-academy #loginform > p,
+body.login.ol-academy #loginform .user-pass-wrap { margin: 0 0 20px; }
+
+body.login.ol-academy #login form label {
+	display: block;
+	margin: 0 0 8px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.5;
+	color: var(--ol-ink);
+}
+
+/* inputs — icon sits on the right (reading start in Arabic), text is LTR */
+body.login.ol-academy #login form .input {
+	width: 100%;
+	height: 52px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 48px 0 16px;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 500;
+	line-height: normal;
+	color: var(--ol-ink);
+	background-color: var(--ol-field);
+	background-repeat: no-repeat;
+	background-position: right 16px center;
+	background-size: 20px;
+	border: 1.5px solid var(--ol-line);
+	border-radius: var(--ol-radius);
+	box-shadow: none;
+	transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+body.login.ol-academy #login form .input:hover { border-color: #b9c9c7; }
+body.login.ol-academy #login form .input:focus {
+	outline: 0;
+	border-color: var(--ol-accent);
+	background-color: #fff;
+	box-shadow: 0 0 0 4px var(--ol-accent-soft);
+}
+
+body.login.ol-academy #login #user_login {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2389999c' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5'/%3E%3C/svg%3E");
+}
+body.login.ol-academy #user_login:focus {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300665f' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5'/%3E%3C/svg%3E");
+}
+body.login.ol-academy #login #user_pass {
+	padding-left: 56px;
+	letter-spacing: .04em;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2389999c' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E");
+}
+body.login.ol-academy #user_pass:focus {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300665f' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E");
+}
+
+.ol-academy .ol-digit {
+	display: block;
+	margin: -12px 0 20px;
+	font-size: 12.5px;
+	line-height: 1.6;
+	color: var(--ol-muted);
+}
+
+/* password show/hide */
+body.login.ol-academy .wp-pwd { position: relative; }
+body.login.ol-academy .wp-pwd .button.wp-hide-pw {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	right: auto;
+	width: 40px;
+	height: 40px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	background: transparent;
+	border: 0;
+	border-radius: 10px;
+	box-shadow: none;
+	color: var(--ol-muted);
+	cursor: pointer;
+	transition: background .15s, color .15s;
+}
+body.login.ol-academy .wp-pwd .button.wp-hide-pw:hover { background: var(--ol-accent-soft); color: var(--ol-accent); }
+body.login.ol-academy .wp-pwd .button.wp-hide-pw:focus-visible { outline: 2px solid var(--ol-accent); outline-offset: 1px; }
+/* draw the eye with a mask so it doesn't depend on the dashicons font */
+body.login.ol-academy .wp-hide-pw .dashicons {
+	width: 20px;
+	height: 20px;
+	font-size: 0;
+	background: currentColor;
+	-webkit-mask: var(--ol-eye) center / contain no-repeat;
+	        mask: var(--ol-eye) center / contain no-repeat;
+	--ol-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+body.login.ol-academy .wp-hide-pw .dashicons::before { content: none; }
+body.login.ol-academy .wp-hide-pw .dashicons-hidden {
+	--ol-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.6 5.1A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.4 3.4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18'/%3E%3C/svg%3E");
+}
+
+/* caps lock notice */
+body.login.ol-academy .caps-warning {
+	display: none;
+	margin-top: 8px;
+	padding: 6px 12px;
+	border-radius: 10px;
+	background: #fff6e5;
+	border: 1px solid #f3d49b;
+	color: #7a5313;
+	font-size: 12.5px;
+	position: static;
+	box-shadow: none;
+}
+body.login.ol-academy .caps-warning .caps-icon { display: inline-flex; vertical-align: middle; margin-inline-end: 6px; }
+body.login.ol-academy .caps-warning svg { width: 14px; height: 14px; }
+
+/* remember me (+ lost-password link if moved here by login.js) */
+body.login.ol-academy #loginform .forgetmenot {
+	float: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 4px 0 26px;
+}
+body.login.ol-academy #login #loginform .forgetmenot label {
+	display: inline;
+	margin: 0;
+	font-weight: 500;
+	color: var(--ol-ink);
+	cursor: pointer;
+}
+body.login.ol-academy #rememberme {
+	appearance: none;
+	-webkit-appearance: none;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	border: 1.5px solid #b9c9c7;
+	border-radius: 6px;
+	background: #fff center / 14px no-repeat;
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color .15s, border-color .15s;
+}
+body.login.ol-academy #rememberme::before { content: none; }
+body.login.ol-academy #rememberme:checked {
+	background-color: var(--ol-accent);
+	border-color: var(--ol-accent);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+body.login.ol-academy #rememberme:focus-visible { outline: 0; box-shadow: 0 0 0 4px var(--ol-accent-soft); }
+body.login.ol-academy .forgetmenot .ol-support-link { margin-inline-start: auto; }
+
+/* primary button */
+body.login.ol-academy #login form .submit { margin: 0; padding: 0; }
+body.login.ol-academy #wp-submit {
+	float: none;
+	width: 100%;
+	height: 54px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 24px;
+	border: 0;
+	border-radius: var(--ol-radius);
+	background: var(--ol-accent);
+	background-image: linear-gradient(180deg, var(--ol-accent), var(--ol-accent-strong));
+	color: #fff;
+	font-family: inherit;
+	font-size: 16.5px;
+	font-weight: 700;
+	line-height: 1;
+	text-shadow: none;
+	box-shadow:
+		0 14px 28px -14px color-mix(in srgb, var(--ol-accent) 80%, transparent),
+		inset 0 1px 0 rgba(255, 255, 255, .2);
+	cursor: pointer;
+	transition: transform .15s, box-shadow .15s, filter .15s;
+}
+body.login.ol-academy #wp-submit:hover { transform: translateY(-1px); filter: brightness(1.06); }
+body.login.ol-academy #wp-submit:active { transform: translateY(0); filter: brightness(.96); }
+body.login.ol-academy #wp-submit:focus-visible { outline: 0; box-shadow: 0 0 0 4px var(--ol-accent-soft), 0 0 0 2px var(--ol-accent); }
+body.login.ol-academy form[aria-busy=true] #wp-submit { opacity: .75; cursor: progress; transform: none; }
+
+/* links under the form */
+body.login.ol-academy #nav,
+body.login.ol-academy #backtoblog {
+	margin: 20px 0 0;
+	padding: 0;
+	text-align: center;
+	font-size: 14px;
+}
+body.login.ol-academy #nav:empty { display: none; }
+body.login.ol-academy .ol-support-link,
+body.login.ol-academy #nav a {
+	color: var(--ol-accent);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+}
+body.login.ol-academy .ol-support-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+body.login.ol-academy #backtoblog { margin-top: 28px; }
+body.login.ol-academy #backtoblog a {
+	color: var(--ol-muted);
+	font-size: 13px;
+	text-decoration: none;
+}
+body.login.ol-academy #backtoblog a:hover { color: var(--ol-accent); }
+body.login.ol-academy a:focus-visible { outline: 2px solid var(--ol-accent); outline-offset: 3px; border-radius: 4px; box-shadow: none; }
+
+/* help footer */
+.ol-academy .ol-help {
+	grid-column: 1;
+	grid-row: 2;
+	justify-self: center;
+	width: 100%;
+	max-width: 400px;
+	padding: 18px 0 8px;
+	border-top: 1px solid var(--ol-line);
+	text-align: center;
+	font-size: 13.5px;
+	color: var(--ol-muted);
+}
+.ol-academy .ol-help p { margin: 0; }
+
+/* errors & notices */
+body.login.ol-academy #login_error,
+body.login.ol-academy .message,
+body.login.ol-academy .notice,
+body.login.ol-academy .success {
+	margin: 0 0 24px;
+	padding: 12px 16px;
+	border: 0;
+	border-inline-start: 4px solid #d63638;
+	border-radius: 12px;
+	background: #fdf0f0;
+	color: #7a1d1f;
+	box-shadow: none;
+	font-size: 14px;
+	line-height: 1.7;
+}
+body.login.ol-academy .message,
+body.login.ol-academy .success,
+body.login.ol-academy .notice-info {
+	border-inline-start-color: var(--ol-accent);
+	background: var(--ol-accent-soft);
+	color: var(--ol-ink);
+}
+body.login.ol-academy #login_error a { color: inherit; font-weight: 600; }
+body.login.ol-academy #login_error ~ #loginform #user_pass { border-color: #e7a3a4; }
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-height: 720px) and (min-width: 901px) {
+	.ol-academy .ol-sky { gap: 14px; padding-block: 36px; }
+	.ol-academy .ol-sky svg { max-height: 50%; }
+	.ol-academy .ol-brand { margin-bottom: 28px; }
+	.ol-academy .ol-sub { margin-bottom: 24px; }
+}
+
+@media (max-width: 900px) {
+	body.login.ol-academy {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: max-content 1fr auto;
+		padding: 12px;
+	}
+	.ol-academy .ol-sky {
+		grid-column: 1;
+		grid-row: 1;
+		position: relative;
+		top: 0;
+		height: auto;
+		min-height: 0;
+		flex-direction: row;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 20px 24px;
+		border-radius: 22px;
+		text-align: start;
+	}
+	.ol-academy .ol-sky strong { font-size: 22px; }
+	.ol-academy .ol-sky svg { width: 130px; max-height: none; flex: none; animation: none; }
+	.ol-academy .ol-caption { display: none; }
+	.ol-academy #login { grid-column: 1; grid-row: 2; padding: 28px 8px 16px; }
+	.ol-academy .ol-help { grid-column: 1; grid-row: 3; }
+	.ol-academy .ol-brand { margin-bottom: 28px; }
+	.ol-academy .ol-brand img { height: 48px; }
+	.ol-academy #login h2 { font-size: 26px; }
+	.ol-academy .ol-sub { margin-bottom: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ol-academy .ol-sky *,
+	.ol-academy .ol-sky::before,
+	.ol-academy .ol-sky svg { animation: none !important; }
+	.ol-academy .ol-sky .lit { stroke-dashoffset: 0; opacity: .8; }
+	body.login.ol-academy * { transition: none !important; }
+}
+
+/* WordPress form states, help and the disabled administrator preview. */
+body.login.ol-academy.ol-plain { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.ol-plain #login { grid-row: 1; }
+.ol-plain .ol-help { grid-row: 2; }
+.ol-academy #login, .ol-academy .ol-caption, .ol-academy .ol-help { overflow-wrap: anywhere; }
+.ol-academy .ol-brand img { max-width: 62%; object-fit: contain; }
+.ol-academy #login .ol-sub { margin-top: 0; }
+.ol-academy #login .ol-digit { font-size: 13px; }
+body.login.ol-academy #login .forgetmenot { flex-wrap: wrap; row-gap: 6px; }
+body.login.ol-academy #login .forgetmenot label { margin: 0; }
+body.login.ol-academy #login .ol-support-link { font-size: 13px; }
+html[dir=rtl] body.login.ol-academy #login #lostpasswordform #user_login { padding-right: 48px; }
+.ol-academy .ol-help:target { border-radius: 16px; background: var(--ol-accent-soft); }
+.ol-academy .ol-help a { display: inline-block; margin: 6px 4px; padding: 9px 16px; color: var(--ol-accent); background: white; border-radius: 24px; border: 1px solid var(--ol-line); text-decoration: none; }
+.ol-academy .ol-help .ol-recover { background: none; border: 0; margin: 0; font-size: 13px; }
+.ol-academy .ol-help a:hover { text-decoration: underline; }
+.ol-academy #login .notice:has(#ol-hold) { background: #fff2d6; color: #704505; border-color: #c58524; }
+.ol-academy #login .notice-success { background: #e0f2ee; color: #13563c; border-color: #00665f; }
+.ol-academy #login form:not(#loginform) .input { margin-bottom: 18px; padding-inline: 16px; }
+.ol-academy #login #resetpassform .wp-pwd input { padding-left: 56px; }
+.ol-academy #login #resetpassform .submit { display: grid; gap: 12px; }
+.ol-academy #login #wp-submit:disabled { opacity: .6; cursor: default; }
+.ol-academy #login #nav[hidden], .ol-academy.no-js .hide-if-no-js { display: none !important; }
+.ol-preview fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
+.ol-preview form p { margin: 0 0 18px; }
+.ol-preview #login input:disabled { opacity: 1; }
+html[dir=ltr] body.login.ol-academy #login form #user_login,
+html[dir=ltr] body.login.ol-academy #login form #user_pass { background-position: left 16px center; padding: 0 16px 0 48px; }
+html[dir=ltr] body.login.ol-academy #login form #user_pass,
+html[dir=ltr] .ol-academy #login #resetpassform .wp-pwd input { padding-right: 56px; }
+html[dir=ltr] .ol-academy #login .wp-pwd .button.wp-hide-pw { left: auto; right: 6px; }
+@media (max-width: 480px), (max-height: 740px) and (max-width: 900px) {
+    body.login.ol-academy { padding: 8px; }
+    .ol-academy .ol-sky { padding: 6px 16px; border-radius: 16px; }
+    .ol-academy .ol-sky svg { width: 82px; }
+    .ol-academy .ol-sky strong { font-size: 19px; }
+    .ol-academy #login { padding: 14px 8px; }
+    .ol-academy .ol-brand { margin-bottom: 10px; }
+    .ol-academy .ol-brand img { height: 40px; }
+    .ol-academy #login h2 { font-size: 24px; margin-bottom: 4px; }
+    .ol-academy #login .ol-sub { font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
+    body.login.ol-academy #loginform > p,
+    body.login.ol-academy #loginform .user-pass-wrap { margin-bottom: 12px; }
+    .ol-academy #login .ol-digit { margin: -6px 0 10px; }
+    body.login.ol-academy #loginform .forgetmenot { margin-bottom: 14px; }
+    body.login.ol-academy #login form label { margin-bottom: 4px; }
+    body.login.ol-academy #backtoblog { margin-top: 16px; }
+}

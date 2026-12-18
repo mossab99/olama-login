@@ -45,7 +45,7 @@ function branding()
 ) ?></a></div>
 <h2><?= esc_html($heading) ?></h2>
 <?php
-if (!$a || $a === 'login'): ?><p class="ol-sub"><?= esc_html(
+if (!$a || $a === 'login' || $a === 'ol_preview'): ?><p class="ol-sub"><?= esc_html(
     copy_text('تسجيل الدخول إلى منصة أكاديمية علماء المستقبل', 'Sign in to Future Scientists Academy'),
 ) ?></p><?php endif;
 return ob_get_clean();
@@ -56,17 +56,23 @@ function panel()
     echo '<aside class="ol-sky" aria-hidden="true"><strong>' .
         esc_html(copy_text('هنا يبدأ الاكتشاف','Discovery starts here')) . '</strong>';
     readfile(__DIR__.'/../assets/sky.svg');
+    $caption = config('caption_' . language());
+    if ($caption !== '') echo '<span class="ol-caption">'.esc_html($caption).'</span>';
     echo '</aside>';
 }
 function assistance()
 {
-    echo '<div class="ol-help"><p>'.esc_html(config('support_' . language())).'</p>';
+    echo '<div class="ol-help" id="ol-help" tabindex="-1"><p>'.esc_html(config('support_' . language())).'</p>';
     foreach (['whatsapp','call'] as $key) {
         $number = config($key);
         if (!preg_match('/^\+[1-9][0-9]{6,14}$/D',$number)) continue;
         $wa = $key==='whatsapp';
         echo '<a rel="noreferrer" href="'.esc_url($wa ? 'https://wa.me/'.substr($number,1) : 'tel:'.$number).'">' .
             esc_html($wa ? copy_text('واتساب','WhatsApp') : copy_text('اتصل بنا','Call us')).'</a>';
+    }
+    if (in_array(field('action', $_REQUEST), ['', 'login', 'ol_preview'], true) && !isset($_GET['checkemail'])) {
+        echo '<p><a class="ol-recover" href="'.esc_url(wp_lostpassword_url()).'">'.
+            esc_html(copy_text('استعادة كلمة المرور للحسابات المؤهلة','Reset password for eligible accounts')).'</a></p>';
     }
     echo '</div>';
 }
@@ -91,6 +97,15 @@ add_action('login_init', function () {
         'language_attributes',
         fn() => 'lang="' . copy_text('ar', 'en') . '" dir="' . copy_text('rtl', 'ltr') . '"',
     );
+    add_filter('lost_password_html_link', static function ($link) {
+        if (!in_array(field('action', $_REQUEST), ['', 'login'], true)) return $link;
+        return '<a class="ol-support-link" href="#ol-help">'.
+            esc_html(copy_text('هل تحتاج إلى مساعدة في تسجيل الدخول؟','Need help signing in?')).'</a>';
+    });
+    add_filter('gettext_with_context', static function ($value, $text, $context, $domain) {
+        return $domain === 'default' && $context === 'site' && $text === '&larr; Go to %s'
+            ? copy_text('&rarr; الانتقال إلى %s', $text) : $value;
+    }, 20, 4);
     add_filter('login_display_language_dropdown', '__return_false');
     add_filter('login_remember_me_help_text', '__return_empty_string');
     add_filter(
@@ -109,6 +124,8 @@ add_action('login_init', function () {
                 return $v;
             }
             return match ($s) {
+                'Show password' => copy_text('إظهار كلمة المرور', 'Show password'),
+                'Hide password' => copy_text('إخفاء كلمة المرور', 'Hide password'),
                 'Username or Email Address' => copy_text(
                     'اسم المستخدم أو رقم العائلة',
                     'Username or family number',
@@ -172,7 +189,7 @@ add_action('login_init', function () {
     add_action(
         'login_enqueue_scripts',
         function () {
-            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION . '-2');
+            wp_enqueue_style('ol-login', plugins_url('assets/login.css', FILE), ['login'], VERSION);
             wp_add_inline_style(
                 'ol-login',
                 'body.ol-academy{--accent:' . sanitize_hex_color(config('color')) . '}',
@@ -230,8 +247,35 @@ add_action('admin_post_ol_preview', function () {
     }
     nocache_headers();
     ?>
-<!doctype html><html lang="<?= esc_attr(
-    language(),
-) ?>" dir="<?= esc_attr(copy_text('rtl', 'ltr')) ?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="<?= esc_url(plugins_url('assets/login.css?v=2', FILE)) ?>"><body class="ol-academy<?= !config('art') || Access::exam() ? ' ol-plain' : '' ?>" style="--accent:<?= esc_attr(config('color')) ?>"><?php panel(); ?><main id="login"><?= branding() ?><fieldset disabled><?php wp_login_form(['label_username' => copy_text('اسم المستخدم أو رقم العائلة', 'Username or family number'), 'label_password' => copy_text('كلمة المرور', 'Password'), 'label_remember' => copy_text('تذكرني', 'Remember me'), 'label_log_in' => copy_text('تسجيل الدخول', 'Sign in')]); ?></fieldset></main><?php assistance(); ?></body></html>
+<!doctype html>
+<html lang="<?= esc_attr(language()) ?>" dir="<?= esc_attr(copy_text('rtl', 'ltr')) ?>">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><?= esc_html(copy_text('معاينة تسجيل الدخول','Sign-in preview')) ?></title>
+    <link rel="stylesheet" href="<?= esc_url(plugins_url('assets/login.css?v='.VERSION, FILE)) ?>">
+</head>
+<body class="login ol-academy ol-preview<?= !config('art') || Access::exam() ? ' ol-plain' : '' ?>" style="--accent:<?= esc_attr(config('color')) ?>">
+<?php panel(); ?>
+<main id="login">
+    <?= branding() ?>
+    <fieldset disabled>
+        <form id="loginform" autocomplete="off">
+            <p><label for="user_login"><?= esc_html(copy_text('اسم المستخدم أو رقم العائلة','Username or family number')) ?></label>
+            <input id="user_login" class="input" type="text"></p>
+            <small class="ol-digit"><?= esc_html(copy_text('يمكنك كتابة الرقم بالعربية أو الإنجليزية: ١٠٠١ أو 1001','Arabic or English digits both work: ١٠٠١ or 1001')) ?></small>
+            <div class="user-pass-wrap"><label for="user_pass"><?= esc_html(copy_text('كلمة المرور','Password')) ?></label>
+                <div class="wp-pwd"><input id="user_pass" class="input" type="password">
+                    <button class="button wp-hide-pw" type="button" aria-hidden="true"><span class="dashicons"></span></button>
+                </div>
+            </div>
+            <p class="forgetmenot"><input type="checkbox" id="rememberme"><label for="rememberme"><?= esc_html(copy_text('تذكرني','Remember me')) ?></label>
+            <a class="ol-support-link" href="#ol-help"><?= esc_html(copy_text('هل تحتاج إلى مساعدة في تسجيل الدخول؟','Need help signing in?')) ?></a></p>
+            <input id="wp-submit" type="button" value="<?= esc_attr(copy_text('تسجيل الدخول','Sign in')) ?>">
+        </form>
+    </fieldset>
+</main>
+<?php assistance(); ?>
+</body></html>
 <?php exit();
 });

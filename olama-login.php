@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Olama Login
  * Description: Academy sign-in, authentication controls and diagnostics.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Requires PHP: 8.2
  * Text Domain: olama-login
  */
 namespace Olama\Login;
 defined('ABSPATH') || exit();
 const FILE = __FILE__;
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const DEFAULTS = [
     'academy' => 0,
     'bridge' => 0,
@@ -43,6 +43,8 @@ const DEFAULTS = [
     'ar' => 'أهلاً بكم',
     'en' => 'Welcome',
     'whatsapp' => '', 'call' => '',
+    'caption_ar' => 'منصة واحدة تجمع الطلبة وأولياء الأمور والمعلمين في رحلة تعليمية متكاملة',
+    'caption_en' => 'One place for students, families and teachers to learn together.',
     'support_ar' => 'للمساعدة، تواصل مع إدارة الأكاديمية.',
     'support_en' => 'For help, contact the academy office.',
 ];

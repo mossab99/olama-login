@@ -1,4 +1,4 @@
-# Olama Login 1.2.0
+# Olama Login 1.2.1
 
 Deploy **Olama Dashboard 1.1.0** before updating Olama Login. On sites already using live academy login, teacher and family accounts switch to portal-only administration immediately. Review [the release checklist](docs/ADMINISTRATOR-GUIDE.md#portal-release-checklist) first. Page rules change only when an administrator applies the migration.
 

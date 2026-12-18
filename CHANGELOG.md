@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Refresh Arabic and English login, recovery and saved preview screens using the system font, local telescope artwork and configurable captions.
+- Add input-driven constellations, reduced motion, compact mobile layouts and a single-column exam layout.
+- Put academy help beside Remember me and keep password recovery available to eligible accounts. Restore the submit button after interrupted navigation.
+
 ## 1.2.0 · 2026-12-18
 
 - Restrict teachers and families to their portals in live academy mode. Block self-service profile updates and password resets, including previously issued links.
