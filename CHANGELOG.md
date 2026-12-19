@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+
+- Check account eligibility before User Switching clears the original session. Explain blocked switches to the authorized operator.
+- Open the corresponding academy portal directly and show the native switch-back link in teacher navigation.
+
 ## 1.2.1
 
 - Refresh Arabic and English login, recovery and saved preview screens using the system font, local telescope artwork and configurable captions.

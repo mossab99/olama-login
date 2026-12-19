@@ -11,6 +11,10 @@ final class Portal {
     }
 
     public static function boot() {
+        if (class_exists('user_switching')) {
+            add_action('check_admin_referer', [self::class,'beforeSwitch'], 10, 2);
+            add_filter('user_switching_redirect_to', [self::class,'switchDestination'], 20, 4);
+        }
         add_filter('show_admin_bar', fn($show) => $show && !self::restricted(wp_get_current_user()), PHP_INT_MAX);
         add_filter('olama_dashboard_allow_profile', fn($show) => $show && !self::restricted(wp_get_current_user()));
         add_filter('map_meta_cap', static function ($caps, $cap, $actor) {
@@ -32,6 +36,49 @@ final class Portal {
         }, PHP_INT_MAX, 2);
         add_action('init', [self::class,'gate'], 99);
         add_action('admin_init', [self::class,'gate'], PHP_INT_MIN);
+    }
+
+    // User Switching checks permission and nonce here, before clearing the original cookie.
+    public static function beforeSwitch($action, $valid) {
+        if (!$valid || !is_string($action) || !preg_match('/^switch_to_user_([1-9][0-9]*)$/D', $action, $match)) return;
+        $id = (int)$match[1];
+        if (!current_user_can('switch_to_user', $id)) return;
+        $target = get_userdata($id);
+        if (!$target) return;
+        $ar = config('lang') === 'ar';
+        if (!Networks::allowed($target)) {
+            $reason = $ar ? 'سياسة الشبكة تمنع دخول هذا الحساب من موقعك الحالي.' : 'The account’s network policy blocks sign-in from this location.';
+        } elseif (!Access::status($target)) {
+            $reason = $ar ? 'راجع حالة الحساب وصلاحيته وربطه في أولاما للمستخدمين.' : 'Check the account status, expiry and identity link in Olama Users.';
+        } elseif (Access::required($target) || Access::enrolled($target)) {
+            $reason = $ar ? 'يتطلب هذا الحساب التحقق بخطوتين ولا يدعم التبديل المباشر.' : 'This account requires two-factor verification and cannot be switched into directly.';
+        } else {
+            return;
+        }
+        Telemetry::security('switch_blocked', $id);
+        wp_die(esc_html($reason).' '.esc_html($ar ? 'ما زلت في حسابك الأصلي.' : 'You are still signed in to your original account.'),
+            esc_html($ar ? 'تعذر تبديل الحساب' : 'Switch unavailable'), ['response'=>403,'back_link'=>true]);
+    }
+
+    public static function switchDestination($url, $type, $target, $previous) {
+        // The switch runs on init, before normal login routing is registered on wp_loaded.
+        if (!config('academy') || !$target instanceof \WP_User) return $url;
+        $action = field('action', $_REQUEST);
+        // The native footer link requests the current portal even when returning to an operator.
+        if ($action === 'switch_to_olduser' && self::restricted($previous) && user_can($target,'list_users')) {
+            return admin_url('users.php');
+        }
+        if ($action !== 'switch_to_user') return $url;
+        if ($url && Access::safe($url) && !in_array($url, [admin_url(), home_url('/'), home_url(), '/'], true)) return $url;
+        return Academy::login($target) ?: $url;
+    }
+
+    private static function returnLink($ar) {
+        if (!is_callable(['user_switching','get_old_user']) || !is_callable(['user_switching','switch_back_url'])) return '';
+        $original = \user_switching::get_old_user();
+        if (!$original instanceof \WP_User) return '';
+        $label = ($ar ? 'العودة إلى حساب ' : 'Switch back to ').$original->user_login;
+        return '<a class="ol-switch-back" href="'.esc_url(\user_switching::switch_back_url($original)).'">'.esc_html($label).'</a>';
     }
 
     public static function gate() {
@@ -63,7 +110,7 @@ final class Portal {
         add_action('admin_head', static function () {
             global $menu, $submenu;
             $menu = $submenu = [];
-            echo '<style>html.wp-toolbar{padding-top:0!important}#adminmenumain,#wpadminbar,#wpfooter,#screen-meta-links{display:none!important}#wpcontent,#wpfooter{margin:0!important}#wpcontent{padding:0 14px}#wpbody{padding-top:0!important}.ol-portal{display:flex;justify-content:space-between;background:#102b43;padding:14px 20px;border-radius:0 0 14px 14px}.ol-portal a{color:white;font-weight:600;text-decoration:none}.ol-portal a:focus{outline:2px solid #ffc765}</style>';
+            echo '<style>html.wp-toolbar{padding-top:0!important}#adminmenumain,#wpadminbar,#wpfooter,#screen-meta-links{display:none!important}#wpcontent,#wpfooter{margin:0!important}#wpcontent{padding:0 14px}#wpbody{padding-top:0!important}.ol-portal{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;background:#102b43;padding:14px 20px;border-radius:0 0 14px 14px}.ol-portal a{color:white;font-weight:600;text-decoration:none}.ol-portal .ol-switch-back{color:#ffda91}.ol-portal a:focus{outline:2px solid #ffc765}</style>';
         }, PHP_INT_MAX);
         add_action('wp_before_admin_bar_render', static function () {
             global $wp_admin_bar;
@@ -71,7 +118,7 @@ final class Portal {
         }, PHP_INT_MAX);
         add_action('in_admin_header', static function () {
             $ar = config('lang') === 'ar';
-            echo '<nav class="ol-portal"><a href="'.esc_url(Academy::destinations()['teacher']).'">'.($ar?'لوحة المعلم':'Teacher dashboard').'</a><a href="'.esc_url(wp_logout_url(home_url('/'))).'">'.($ar?'تسجيل الخروج':'Sign out').'</a></nav>';
+            echo '<nav class="ol-portal"><a href="'.esc_url(Academy::destinations()['teacher']).'">'.($ar?'لوحة المعلم':'Teacher dashboard').'</a>'.self::returnLink($ar).'<a href="'.esc_url(wp_logout_url(home_url('/'))).'">'.($ar?'تسجيل الخروج':'Sign out').'</a></nav>';
         });
     }
 }
