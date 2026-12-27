@@ -80,7 +80,7 @@ final class Admin
             in_array('olama-tools', array_column($menu, 2), true) && current_user_can('olama_access_tools')
                 ? 'olama-tools'
                 : 'options-general.php';
-        add_submenu_page($parent, Console::t('الدخول والوصول','Login & Access'), Console::t('الدخول والوصول','Login & Access'), 'manage_options', 'olama-login', [
+        add_submenu_page($parent, Console::t('الدخول والوصول','Login & Access'), Console::t('الدخول والوصول','Login & Access'), class_exists('Olama_Users_Navigation') ? 'olama_page_login' : 'manage_options', 'olama-login', [
             self::class,
             'render',
         ]);

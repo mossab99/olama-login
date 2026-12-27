@@ -23,10 +23,16 @@ final class Console {
         return esc_url(add_query_arg($args+['page'=>'olama-login','section'=>$section,'ui'=>self::ar()?'ar':'en'],menu_page_url('olama-login',false) ?: admin_url('admin.php')));
     }
     static function render() {
-        Admin::guard();
+        // Delegation covers viewing only. Account and policy changes still require Admin::guard(true).
+        if (!class_exists('Olama_Users_Navigation') || !current_user_can('olama_page_login')) Admin::guard();
+        $nav = self::NAV;
+        if (class_exists('Olama_Users_Navigation')) {
+            $nav = array_intersect_key($nav, \Olama_Users_Navigation::allowed_tabs('olama-login'));
+            if (!$nav) wp_die('Forbidden', '', ['response'=>403]);
+        }
         $s=field('section',$_GET);
         if ($s==='performance') $s='settings';
-        if (!isset(self::NAV[$s])) $s='overview';
+        if (!isset($nav[$s])) $s=array_key_first($nav);
         $t=[self::class,'t'];
         $dir=self::ar()?'rtl':'ltr';
         $lang=self::ar()?'ar':'en';
@@ -34,7 +40,7 @@ final class Console {
         <div class="wrap ola" dir="<?=$dir?>" lang="<?=$lang?>">
         <nav aria-label="<?=esc_attr($t('الدخول والوصول','Login & Access'))?>">
         <strong><span class="dashicons dashicons-lock"></span> <?=$t('الدخول والوصول','Login & Access')?></strong>
-        <?php foreach(self::NAV as $k=>$v): ?>
+        <?php foreach($nav as $k=>$v): ?>
         <a href="<?=self::url($k)?>" <?=$k===$s?'aria-current="page"':''?>><span aria-hidden="true" class="dashicons dashicons-<?=$v[2]?>"></span><?=esc_html($t(...$v))?></a>
         <?php endforeach; ?>
         <small>OLAMA &nbsp; · &nbsp; <?=esc_html(VERSION)?></small></nav>
