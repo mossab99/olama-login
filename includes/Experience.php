@@ -3,6 +3,7 @@ namespace Olama\Login;
 defined('ABSPATH') || exit();
 function language()
 {
+    if (function_exists('olama_erp_language')) return olama_erp_language();
     $v = field('ol_lang', $_GET) ?: field('ol_lang', $_COOKIE);
     return in_array($v, ['ar', 'en'], true) ? $v : config('lang');
 }
@@ -40,9 +41,9 @@ function branding()
 <div class="ol-brand"><img width="190" height="76" src="<?= esc_url($logo) ?>" alt="<?= esc_attr(
     copy_text('أكاديمية علماء المستقبل', 'Future Scientists Academy'),
 ) ?>">
-<a hreflang="<?= esc_attr(copy_text('en', 'ar')) ?>" href="<?= esc_url($switch) ?>"><?= esc_html(
+<?php if (!function_exists('olama_erp_language')): ?><a hreflang="<?= esc_attr(copy_text('en', 'ar')) ?>" href="<?= esc_url($switch) ?>"><?= esc_html(
     copy_text('English', 'العربية'),
-) ?></a></div>
+) ?></a><?php endif; ?></div>
 <h2><?= esc_html($heading) ?></h2>
 <?php
 if (!$a || $a === 'login' || $a === 'ol_preview'): ?><p class="ol-sub"><?= esc_html(
@@ -77,7 +78,7 @@ function assistance()
     echo '</div>';
 }
 add_action('init', function () {
-    if (in_array(field('ol_lang', $_GET), ['ar', 'en'], true) && !headers_sent()) {
+    if (!function_exists('olama_erp_language') && in_array(field('ol_lang', $_GET), ['ar', 'en'], true) && !headers_sent()) {
         setcookie('ol_lang', language(), [
             'path' => COOKIEPATH ?: '/',
             'secure' => is_ssl(),

@@ -50,6 +50,7 @@ const DEFAULTS = [
 ];
 function config($key)
 {
+    if ($key === 'lang' && function_exists('olama_erp_language')) return olama_erp_language();
     return get_option('ol_login', [])[$key] ?? DEFAULTS[$key];
 }
 function live()

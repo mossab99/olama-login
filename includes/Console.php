@@ -14,6 +14,7 @@ final class Console {
         'settings'=>['متقدم','Advanced','admin-settings'],
     ];
     static function ar() {
+        if (function_exists('olama_erp_rtl')) return olama_erp_rtl();
         return (field('ui',$_GET) ?: config('lang')) !== 'en';
     }
     static function t($ar,$en,$icon=null) {
@@ -46,7 +47,7 @@ final class Console {
         <small>OLAMA &nbsp; · &nbsp; <?=esc_html(VERSION)?></small></nav>
         <main><header><div><span class="ola-kicker">OLAMA &nbsp; / &nbsp; <?=$t('الدخول والوصول','Login & Access')?></span>
         <h1><?=esc_html($t(...self::NAV[$s]))?></h1></div>
-        <a class="ola-link" href="<?=self::url($s,['ui'=>self::ar()?'en':'ar'])?>"><?=$t('English','العربية')?></a></header>
+        <?php if (!function_exists('olama_erp_language')): ?><a class="ola-link" href="<?=self::url($s,['ui'=>self::ar()?'en':'ar'])?>"><?=$t('English','العربية')?></a><?php endif; ?></header>
         <?php
         if (isset($_GET['saved'])) echo '<p role="status" class="ola-ok">'.$t('تم حفظ الإعدادات','Settings saved').'</p>';
         if ($s==='overview') self::today();
@@ -215,6 +216,9 @@ final class Console {
             $v=config($k);
             echo '<label class="ola-field"><span>'.esc_html($t(...$labels[$k])).'</span>';
             if (in_array($k,Admin::CHECKS,true)) echo '<input type="checkbox" name="'.$k.'" value="1" '.checked($v,1,false).'>';
+            elseif ($k==='lang' && function_exists('olama_erp_language')) {
+                echo '<input type="hidden" name="lang" value="'.esc_attr(olama_erp_language()).'">'.esc_html(self::t('تُحدّد اللغة من إعدادات المدرسة','Language is managed in School settings'));
+            }
             elseif ($k==='lang') {echo '<select name="lang">';self::options(['ar'=>'العربية','en'=>'English'],$v);echo '</select>';}
             elseif ($k==='routes') echo '<textarea dir="ltr" name="routes" rows="5">'.esc_textarea($v).'</textarea>';
             elseif ($k==='logo') echo '<input name="logo" type="hidden" value="'.(int)$v.'"><button class="ola-link" type="button" id="ola-media">'.$t('اختيار الشعار','Choose logo').'</button>';
